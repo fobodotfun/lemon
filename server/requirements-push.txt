@@ -1,0 +1,5 @@
+# Web Push (server/push.py) only. Installed by install.sh into Lemon's own
+# venv; the server and the `lemon` command never need these.
+cryptography==50.0.2
+cffi==2.1.1
+pycparser==3.12

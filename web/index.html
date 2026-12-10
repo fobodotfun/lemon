@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Lemon">
+    <meta name="theme-color" content="#a6c4e4">
+    <meta name="format-detection" content="telephone=no">
+    <title>Lemon</title>
+    <link rel="manifest" href="manifest.webmanifest?v=1.0.0">
+    <link rel="apple-touch-icon" href="icons/icon-180.png?v=1.0.0">
+    <link rel="icon" type="image/png" href="icons/icon-192.png?v=1.0.0">
+    <link rel="stylesheet" href="app/lemon.css?v=1.0.0">
+    <!-- xterm.js is fetched by install.sh, not shipped here. Plain script tags, so
+         the rest of the app still loads if those files are missing -->
+    <link rel="stylesheet" href="xterm/xterm.css?v=1.0.0">
+    <script defer src="xterm/xterm.js?v=1.0.0"></script>
+    <script defer src="xterm/addon-fit.js?v=1.0.0"></script>
+    <!-- Version every module URL so an old cached copy can never be mixed in -->
+    <script type="importmap">
+        {
+            "imports": {
+                "./app/agents.js": "./app/agents.js?v=1.0.0",
+                "./app/api.js": "./app/api.js?v=1.0.0",
+                "./app/app.js": "./app/app.js?v=1.0.0",
+                "./app/backdrop.js": "./app/backdrop.js?v=1.0.0",
+                "./app/commands.js": "./app/commands.js?v=1.0.0",
+                "./app/commandsheet.js": "./app/commandsheet.js?v=1.0.0",
+                "./app/connect.js": "./app/connect.js?v=1.0.0",
+                "./app/devices.js": "./app/devices.js?v=1.0.0",
+                "./app/display.js": "./app/display.js?v=1.0.0",
+                "./app/dom.js": "./app/dom.js?v=1.0.0",
+                "./app/files.js": "./app/files.js?v=1.0.0",
+                "./app/gate.js": "./app/gate.js?v=1.0.0",
+                "./app/home.js": "./app/home.js?v=1.0.0",
+                "./app/homesheet.js": "./app/homesheet.js?v=1.0.0",
+                "./app/gestures.js": "./app/gestures.js?v=1.0.0",
+                "./app/health.js": "./app/health.js?v=1.0.0",
+                "./app/inbox.js": "./app/inbox.js?v=1.0.0",
+                "./app/intro.js": "./app/intro.js?v=1.0.0",
+                "./app/introart.js": "./app/introart.js?v=1.0.0",
+                "./app/keys.js": "./app/keys.js?v=1.0.0",
+                "./app/keystrip.js": "./app/keystrip.js?v=1.0.0",
+                "./app/laptopkeys.js": "./app/laptopkeys.js?v=1.0.0",
+                "./app/layout.js": "./app/layout.js?v=1.0.0",
+                "./app/pairing.js": "./app/pairing.js?v=1.0.0",
+                "./app/pointer.js": "./app/pointer.js?v=1.0.0",
+                "./app/push.js": "./app/push.js?v=1.0.0",
+                "./app/router.js": "./app/router.js?v=1.0.0",
+                "./app/screen.js": "./app/screen.js?v=1.0.0",
+                "./app/sessions.js": "./app/sessions.js?v=1.0.0",
+                "./app/sheet.js": "./app/sheet.js?v=1.0.0",
+                "./app/secrets.js": "./app/secrets.js?v=1.0.0",
+                "./app/session.js": "./app/session.js?v=1.0.0",
+                "./app/settings.js": "./app/settings.js?v=1.0.0",
+                "./app/taptest.js": "./app/taptest.js?v=1.0.0",
+                "./app/tabs.js": "./app/tabs.js?v=1.0.0",
+                "./app/terminal.js": "./app/terminal.js?v=1.0.0",
+                "./app/termkeys.js": "./app/termkeys.js?v=1.0.0",
+                "./app/trackpad.js": "./app/trackpad.js?v=1.0.0",
+                "./app/update.js": "./app/update.js?v=1.0.0",
+                "./app/veil.js": "./app/veil.js?v=1.0.0",
+                "./app/video.js": "./app/video.js?v=1.0.0",
+                "./app/viewport.js": "./app/viewport.js?v=1.0.0"
+            }
+        }
+    </script>
+    <script type="module" src="app/app.js?v=1.0.0"></script>
+</head>
+<body>
+    <!-- Every icon in the app, drawn once: <svg><use href="#i-name"/></svg> (dom.js icon() for built elements) -->
+    <svg class="defs" aria-hidden="true">
+        <!-- The agents' own marks, filled (lemon.css .agent): they say what a session runs, nothing more -->
+        <symbol id="i-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
+        <symbol id="i-openai" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.8 12 4l8 6.8V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></symbol>
+        <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m5 8 4 4-4 4M12 17h7"/></symbol>
+        <symbol id="i-files" viewBox="0 0 24 24"><path d="M4 7.2A1.2 1.2 0 0 1 5.2 6h4.3l2 2.2h7.3A1.2 1.2 0 0 1 20 9.4v8.4a1.2 1.2 0 0 1-1.2 1.2H5.2A1.2 1.2 0 0 1 4 17.8z"/></symbol>
+        <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M18 12v3"/></symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+        <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7.5h9m4 0h3M4 16.5h3m4 0h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/></symbol>
+        <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8"/></symbol>
+        <symbol id="i-keyboard-down" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="11" rx="2.5"/><path d="M6 7.2h.01M9.5 7.2h.01M13 7.2h.01M16.5 7.2h.01M8 10.8h8M9.5 18l2.5 2.5 2.5-2.5"/></symbol>
+        <symbol id="i-commands" viewBox="0 0 24 24"><path d="M13.2 3 5.5 13.4h5.3L9.9 21l8.6-11.2h-5.6z"/></symbol>
+        <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5.5m0 0L6.5 11M12 5.5l5.5 5.5"/></symbol>
+        <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v13.5m0 0L6.5 13M12 18.5l5.5-5.5"/></symbol>
+        <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M7 3.5h6.5L18 8v11.3a1.2 1.2 0 0 1-1.2 1.2H7.2A1.2 1.2 0 0 1 6 19.3V4.7A1.2 1.2 0 0 1 7.2 3.5z"/><path d="M12 10v6m0 0-2.4-2.4M12 16l2.4-2.4"/></symbol>
+        <symbol id="i-file-up" viewBox="0 0 24 24"><path d="M7 3.5h6.5L18 8v11.3a1.2 1.2 0 0 1-1.2 1.2H7.2A1.2 1.2 0 0 1 6 19.3V4.7A1.2 1.2 0 0 1 7.2 3.5z"/><path d="M12 16v-6m0 0-2.4 2.4M12 10l2.4 2.4"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="12" rx="2"/><path d="M15.5 8.5V5.7a1.2 1.2 0 0 0-1.2-1.2H5.7a1.2 1.2 0 0 0-1.2 1.2v9.6a1.2 1.2 0 0 0 1.2 1.2h2.8"/></symbol>
+        <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 5H6.7A1.2 1.2 0 0 0 5.5 6.2v13.1a1.2 1.2 0 0 0 1.2 1.2h10.6a1.2 1.2 0 0 0 1.2-1.2V6.2A1.2 1.2 0 0 0 17.3 5H15"/><rect x="9" y="3.5" width="6" height="3" rx="1"/><path d="M9 12h6M9 15.5h4"/></symbol>
+        <symbol id="i-text-smaller" viewBox="0 0 24 24"><path d="m3.5 17.5 4-10 4 10M5 14h5M15 12h6"/></symbol>
+        <symbol id="i-text-bigger" viewBox="0 0 24 24"><path d="m2.5 19 5-13 5 13M4.4 14.5h6.2M15 12h6M18 9v6"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></symbol>
+            <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 8v5M12 16.6v.1"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+        <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19h3.4L18.6 8.8a1.7 1.7 0 0 0 0-2.4l-1-1a1.7 1.7 0 0 0-2.4 0L5 15.6z"/><path d="m13.6 7 3.4 3.4"/></symbol>
+        <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M4 9.5a12 12 0 0 1 4-2.6M20 9.5a12 12 0 0 0-7-3.4M7.5 13a7 7 0 0 1 3-1.8M16.5 13a7 7 0 0 0-1.6-1.1M12 17.5v.1M5 4l14 16"/></symbol>
+        <!-- The glyphs a phone's own browser draws, for the Add to Home Screen steps: Share, Add to Home Screen, the two "more" menus -->
+        <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14.5V3.5m0 0L8.4 7.1M12 3.5l3.6 3.6M8.5 10.5H7.2A1.7 1.7 0 0 0 5.5 12.2v6.6a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7v-6.6a1.7 1.7 0 0 0-1.7-1.7h-1.3"/></symbol>
+        <symbol id="i-add-square" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+        <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.8"/></symbol>
+        <symbol id="i-more-vert" viewBox="0 0 24 24"><path d="M12 6v.01M12 12v.01M12 18v.01" stroke-width="2.8"/></symbol>
+        <!-- The function row of Lemon's keyboard (commands.js FN_ROW_KEYS) -->
+        <symbol id="i-mission" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.6"/><rect x="3" y="14" width="7.5" height="6" rx="1.6"/><rect x="13.5" y="14" width="7.5" height="6" rx="1.6"/></symbol>
+        <symbol id="i-windows" viewBox="0 0 24 24"><rect x="3" y="8" width="12.5" height="11" rx="1.8"/><path d="M8 8V6.8A1.8 1.8 0 0 1 9.8 5h9.4A1.8 1.8 0 0 1 21 6.8v7.4A1.8 1.8 0 0 1 19.2 16H15.5"/></symbol>
+        <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></symbol>
+        <symbol id="i-switch" viewBox="0 0 24 24"><rect x="3" y="7" width="7" height="10" rx="1.8"/><rect x="14" y="7" width="7" height="10" rx="1.8"/><path d="M12 9.5v.01M12 14.5v.01"/></symbol>
+        <symbol id="i-capture" viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 2.6 3 14.4 0 17M12 3.5c-3 2.6-3 14.4 0 17"/></symbol>
+        <symbol id="i-sessions" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="m7.5 10 2.5 2-2.5 2M12.5 14h4"/></symbol>
+    </svg>
+    <div id="app" class="app">
+        <canvas id="backdrop" class="backdrop" aria-hidden="true"></canvas>
+
+        <section id="screen" class="screen">
+            <div id="stage" class="stage">
+                <div id="rfb" class="rfb"></div>
+                <canvas id="mac-video" class="mac-video"></canvas>
+            </div>
+            <div id="cursor" class="cursor" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 2.5v17.2l4.6-4.3 2.9 6.6 2.9-1.3-2.9-6.5h6.3z"/></svg>
+            </div>
+            <div class="empty" aria-hidden="true">
+                <img class="logo big pulse" src="icons/icon-180.png?v=1.0.0" alt="">
+                <p id="empty-text" class="pill glass">Waking up your Mac…</p>
+            </div>
+            <div id="touch" class="touch"></div>
+
+            <div id="terminal" class="term-pane">
+                <div id="term-host" class="term-host"></div>
+                <div id="term-note" class="term-note hidden">
+                    <p id="term-note-text"></p>
+                    <button id="term-start" class="cta small" type="button">New shell</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="deck" class="deck">
+            <!-- The keys the iOS keyboard lacks, right above it while it is up (keystrip.js fills it per view) -->
+            <div id="keystrip" class="keystrip" role="toolbar" aria-label="Keys"></div>
+            <!-- Lemon's own keyboard, where the screen has room for real keys (laptopkeys.js) -->
+            <div id="laptop-keys" class="laptop-keys" role="group" aria-label="Keyboard"></div>
+            <div id="trackpad" class="trackpad" aria-label="Trackpad">
+                <div class="pad-dots"></div>
+                <div class="pad-ripple" id="pad-ripple"></div>
+            </div>
+            <!-- Under Lemon's keyboard in the Terminal, where the Screen has its trackpad: drag to scroll the shell -->
+            <div id="term-pad" class="term-pad" aria-label="Scroll the shell"></div>
+        </section>
+
+        <!-- All the chrome the Screen and the Terminal have at rest: the keyboard, and everything else behind one menu -->
+        <button id="fab-kb" class="fab fab-kb" type="button" aria-label="Show the keyboard" aria-pressed="false"><svg><use id="fab-kb-icon" href="#i-keyboard"/></svg></button>
+        <button id="fab-more" class="fab fab-more" type="button" aria-label="More" aria-expanded="false" aria-controls="dock">
+            <svg><use href="#i-more"/></svg>
+            <span id="badge-inbox" class="badge hidden"></span>
+            <span id="status" class="status-dot" data-state="idle"></span>
+        </button>
+        <!-- The menu: the Screen's controls, or the Terminal's toolbar. One bar, each view shows its own buttons -->
+        <nav id="dock" class="bar dock" aria-label="Controls">
+            <button id="dock-cmd" class="bar-btn for-screen" aria-label="Commands"><svg><use href="#i-commands"/></svg></button>
+            <button id="dock-fit" class="bar-btn for-screen" aria-label="Fill the screen"><svg><use id="dock-fit-icon" href="#i-expand"/></svg></button>
+            <button id="term-copy" class="bar-btn for-term" aria-label="Copy"><svg><use href="#i-copy"/></svg></button>
+            <button id="term-paste" class="bar-btn for-term" aria-label="Paste"><svg><use href="#i-paste"/></svg></button>
+            <button id="term-cmd" class="bar-btn for-term" aria-label="Commands"><svg><use href="#i-commands"/></svg></button>
+            <button id="term-smaller" class="bar-btn for-term" aria-label="Smaller text"><svg><use href="#i-text-smaller"/></svg></button>
+            <button id="term-bigger" class="bar-btn for-term" aria-label="Bigger text"><svg><use href="#i-text-bigger"/></svg></button>
+            <button id="dock-home" class="bar-btn" aria-label="Home"><svg><use href="#i-home"/></svg></button>
+        </nav>
+
+        <!-- Home: the Mac's screen live on top, one button that says it opens; what is happening on the Mac (what needs you, what runs) on a glass sheet below -->
+        <section id="home" class="view home">
+            <button id="home-mac" class="home-mac" aria-label="Open the screen">
+                <canvas id="home-live" class="home-live" aria-hidden="true"></canvas>
+                <span class="home-idle">
+                    <img class="logo" src="icons/icon-180.png?v=1.0.0" alt="">
+                    <span id="home-idle-text">Waking up your Mac…</span>
+                </span>
+                <span class="home-open"><svg><use href="#i-expand"/></svg>Open screen</span>
+            </button>
+            <header class="home-head">
+                <div class="mac-pill glass">
+                    <img class="logo" src="icons/icon-180.png?v=1.0.0" alt="">
+                    <span id="home-status" class="reach" data-state="checking" role="img" aria-label="Checking…"></span>
+                    <span id="home-name" class="mac-name">Your Mac</span>
+                </div>
+                <button id="home-settings" class="round-btn glass" aria-label="Settings"><svg><use href="#i-settings"/></svg></button>
+            </header>
+            <div class="home-sheet">
+                <div id="home-grab" class="grab-zone" aria-hidden="true"><span class="grab"></span></div>
+                <div id="home-scroll" class="home-scroll scroll">
+                    <div id="home-down" class="card notice lead-row hidden" role="status">
+                        <span class="lead-icon"><svg><use href="#i-wifi-off"/></svg></span>
+                        <span class="lead-text">
+                            <b>Can’t reach your Mac</b>
+                            <span>Check that it is awake and on the same network. Lemon keeps trying.</span>
+                        </span>
+                    </div>
+                    <section id="home-waiting" class="section hidden">
+                        <h2 class="section-title">Waiting for you</h2>
+                        <div id="home-cards" class="stack"></div>
+                    </section>
+                    <section class="section">
+                        <div class="section-head">
+                            <h2 class="section-title">Sessions</h2>
+                            <button class="link" type="button" data-new-session>New</button>
+                        </div>
+                        <div id="home-sessions" class="stack"></div>
+                        <div id="sessions-empty" class="empty-state lead-row hidden">
+                            <span class="lead-icon"><svg><use href="#i-sessions"/></svg></span>
+                            <span class="lead-text">
+                                <b>No sessions yet</b>
+                                <span>Run an agent or a command that keeps going on your Mac.</span>
+                            </span>
+                            <button class="cta small" type="button" data-new-session>New session</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-secrets" class="view tool-view">
+            <header class="view-head">
+                <h1>Secrets</h1>
+            </header>
+            <div class="view-body scroll">
+                <div id="secret-asks" class="stack"></div>
+                <div id="secrets-empty" class="empty-state lead-row hidden">
+                    <span class="lead-icon"><svg><use href="#i-key"/></svg></span>
+                    <span class="lead-text">
+                        <b>Nothing waiting</b>
+                        <span>When your Mac needs a key, it asks here.</span>
+                    </span>
+                </div>
+                <form id="secret-form" class="card form-card" autocomplete="off">
+                    <div class="form-head">
+                        <p class="card-title">Send a secret to your Mac</p>
+                        <p class="card-sub">It goes straight to Lemon’s private secrets file on your Mac, where your tools can read it.</p>
+                    </div>
+                    <label class="field">
+                        <span>Name</span>
+                        <input id="secret-name" type="text" placeholder="OPENAI_API_KEY" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="64">
+                        <small id="secret-name-help" class="field-help">Letters, digits and underscores.</small>
+                    </label>
+                    <label class="field">
+                        <span>Value</span>
+                        <input id="secret-value" type="password" placeholder="Paste or type it" autocomplete="off">
+                    </label>
+                    <button type="submit" class="cta">Send to Mac</button>
+                </form>
+            </div>
+        </section>
+
+        <section id="view-files" class="view tool-view">
+            <header class="view-head">
+                <h1>Files</h1>
+                <button id="btn-upload" class="cta small" type="button"><svg><use href="#i-file-up"/></svg>Send to Mac</button>
+            </header>
+            <div class="view-body scroll">
+                <div id="file-asks" class="stack"></div>
+                <div id="file-sending" class="stack"></div>
+                <div id="file-list" class="stack"></div>
+                <p id="file-received-label" class="group-label hidden">On your Mac, in Lemon/Inbox</p>
+                <div id="file-received" class="stack"></div>
+                <div id="files-empty" class="empty-state lead-row hidden">
+                    <span class="lead-icon"><svg><use href="#i-files"/></svg></span>
+                    <span class="lead-text">
+                        <b>No files yet</b>
+                        <span>Files you send to your Mac, and files it sends you, show up here.</span>
+                    </span>
+                </div>
+            </div>
+            <input id="file-picker" class="file-picker" type="file" multiple tabindex="-1" aria-hidden="true">
+        </section>
+
+        <nav id="tabs" class="bar tabbar" aria-label="Lemon"></nav>
+
+        <!-- What the iOS keyboard types into (keys.js). An editable div, not a form field: no AutoFill, no password offers -->
+        <div id="ios-input" class="ios-input" contenteditable="true" role="textbox" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" inputmode="text" enterkeyhint="enter" aria-label="Type on the Mac"></div>
+
+        <div id="connect" class="sheet-backdrop center">
+            <form id="connect-form" class="sheet plain" autocomplete="on">
+                <img class="logo big" src="icons/icon-180.png?v=1.0.0" alt="">
+                <h1>Sign in to your Mac</h1>
+                <p id="connect-sub" class="sub">Screen Sharing on your Mac</p>
+                <label id="field-user" class="field hidden">
+                    <span>Username</span>
+                    <input id="in-user" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false">
+                </label>
+                <label class="field">
+                    <span>Password</span>
+                    <input id="in-pass" name="password" type="password" autocomplete="current-password">
+                </label>
+                <label class="switch-row">
+                    <span>Remember on this device</span>
+                    <input id="in-remember" type="checkbox" class="switch">
+                </label>
+                <p id="connect-error" class="error hidden"></p>
+                <button type="submit" class="cta">Connect</button>
+            </form>
+        </div>
+
+        <!-- Shown instead of the app until this phone is paired (pairing.js) -->
+        <div id="pair" class="sheet-backdrop center">
+            <form id="pair-form" class="sheet plain" autocomplete="off">
+                <img class="logo big" src="icons/icon-180.png?v=1.0.0" alt="">
+                <h1>Pair this phone</h1>
+                <p class="sub">Lemon only opens for phones you paired from your Mac.</p>
+                <ol class="steps">
+                    <li><span class="step-num">1</span><span>On your Mac, run <code>lemon pair</code>.</span></li>
+                    <li><span class="step-num">2</span><span>Scan its code with the camera, or type the code here.</span></li>
+                </ol>
+                <label class="field">
+                    <span>Pairing code</span>
+                    <input id="pair-code" class="pair-code" type="text" placeholder="XXXX-XXXX-XXXX" aria-label="Pairing code" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="24">
+                </label>
+                <p id="pair-error" class="error hidden"></p>
+                <button id="pair-submit" type="submit" class="cta">Pair</button>
+                <p id="pair-hint" class="fine">Another phone is paired already? Its Settings, then Pair another phone, shows a code too.</p>
+            </form>
+        </div>
+
+        <!-- A phone or tablet that opened Lemon in a browser tab gets this and nothing else (gate.js).
+             Each line is marked with the devices it is for; the steps number themselves -->
+        <div id="gate" class="sheet-backdrop center">
+            <div id="gate-page" class="sheet plain gate" role="dialog" aria-labelledby="gate-title">
+                <img class="logo big" src="icons/icon-180.png?v=1.0.0" alt="">
+                <h1 id="gate-title">Add Lemon to your Home Screen</h1>
+                <p class="sub">Notifications and full screen only work from the icon.</p>
+                <p id="gate-note" class="hidden" role="status"></p>
+                <p class="sub" data-for="ios-inapp">This browser can’t add it. Open this page in <b>Safari</b>.</p>
+                <button id="gate-install" class="cta hidden" type="button" data-for="android">Install Lemon</button>
+                <ol class="steps">
+                    <li data-for="ios-safari"><span class="step-num"></span><span>Tap <svg class="browser-glyph"><use href="#i-share"/></svg> <b>Share</b>: <span id="gate-share-where"></span>, or under <svg class="browser-glyph"><use href="#i-more"/></svg>.</span></li>
+                    <li data-for="ios-browser"><span class="step-num"></span><span>Tap <svg class="browser-glyph"><use href="#i-share"/></svg> <b>Share</b>: next to the address, or in the <svg class="browser-glyph"><use href="#i-more"/></svg> menu.</span></li>
+                    <li data-for="ios-safari ios-browser"><span class="step-num"></span><span>Scroll down to <svg class="browser-glyph"><use href="#i-add-square"/></svg> <b>Add to Home Screen</b>.</span></li>
+                    <li data-for="ios-safari ios-browser"><span class="step-num"></span><span>Tap <b>Add</b>.</span></li>
+                    <li data-for="ios-inapp"><span class="step-num"></span><span>Tap <b>Copy link</b> below.</span></li>
+                    <li data-for="ios-inapp"><span class="step-num"></span><span>Open <b>Safari</b> and paste it in the address bar.</span></li>
+                    <li data-for="android"><span class="step-num"></span><span>Tap <svg class="browser-glyph"><use href="#i-more-vert"/></svg> in your browser.</span></li>
+                    <li data-for="android"><span class="step-num"></span><span>Tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b>.</span></li>
+                    <li data-for="ios-safari ios-browser android"><span class="step-num"></span><span>Open <b>Lemon</b> from its icon.</span></li>
+                </ol>
+                <p class="fine" data-for="ios-browser">No Add to Home Screen in the list? Open this page in Safari.</p>
+                <button id="gate-copy" class="ghost" type="button" data-for="ios-browser ios-inapp">Copy link</button>
+                <p id="gate-link" class="gate-link mono hidden"></p>
+            </div>
+        </div>
+
+        <div id="settings" class="sheet-backdrop">
+            <div class="sheet" role="dialog" aria-label="Settings">
+                <span class="sheet-grab" aria-hidden="true"></span>
+                <div class="sheet-head">
+                    <h2>Settings</h2>
+                    <button class="round-btn small" type="button" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+                </div>
+                <div class="sheet-body scroll">
+                    <h3 class="group-label">Screen</h3>
+                    <div class="group">
+                        <div class="row">
+                            <span>Connection</span>
+                            <span class="row-end">
+                                <span id="settings-status" class="status-text" data-state="idle">Not connected</span>
+                                <button id="btn-reconnect" class="link" type="button">Reconnect</button>
+                            </span>
+                        </div>
+                        <div class="row"><span>Quality</span><div class="seg" id="seg-quality"><button type="button" data-v="3">Fast</button><button type="button" data-v="6">Balanced</button><button type="button" data-v="9">Sharp</button></div></div>
+                        <div class="row"><span>Pointer speed</span><div class="seg" id="seg-speed"><button type="button" data-v="0.7">Slow</button><button type="button" data-v="1">Normal</button><button type="button" data-v="1.5">Fast</button></div></div>
+                        <label class="row">
+                            <span>Reverse scrolling</span>
+                            <input id="in-reverse" type="checkbox" class="switch">
+                        </label>
+                        <div class="row">
+                            <span>Saved password</span>
+                            <button id="btn-forget" class="link" type="button">Forget</button>
+                        </div>
+                    </div>
+                    <h3 class="group-label">This phone</h3>
+                    <div class="group">
+                        <div class="row">
+                            <span>Notifications</span>
+                            <button id="btn-notify" class="ghost small" type="button" disabled>Checking…</button>
+                        </div>
+                        <button id="row-devices" class="row row-link" type="button">
+                            <span>Paired devices</span>
+                            <span class="row-end"><span id="devices-count" class="row-value"></span><svg class="chevron"><use href="#i-chevron"/></svg></span>
+                        </button>
+                        <div class="row">
+                            <span>Pair another phone</span>
+                            <button id="btn-pair-code" class="ghost small" type="button">Get a code</button>
+                        </div>
+                        <div id="pair-code-out" class="code-panel hidden">
+                            <b id="pair-code-text" class="code-big mono"></b>
+                            <span id="pair-code-note" class="code-note"></span>
+                        </div>
+                    </div>
+                    <h3 class="group-label">Your Mac</h3>
+                    <div class="group">
+                        <button id="row-health" class="row row-link" type="button">
+                            <span>Lemon on your Mac</span>
+                            <span class="row-end"><span id="health-status" class="row-value">Checking…</span><svg class="chevron"><use href="#i-chevron"/></svg></span>
+                        </button>
+                        <label class="row">
+                            <span class="row-text">
+                                <span>Match my phone’s shape</span>
+                                <span class="row-note">While you’re connected, your Mac’s screen takes your phone’s shape, on a monitor plugged into it too. It goes back when you leave.</span>
+                                <span id="match-error" class="row-note bad hidden" role="alert"></span>
+                            </span>
+                            <input id="in-match" type="checkbox" class="switch">
+                        </label>
+                    </div>
+                    <h3 class="group-label">About</h3>
+                    <div class="group">
+                        <button id="row-about" class="row row-link" type="button" aria-expanded="false" aria-controls="about-details">
+                            <span>Lemon</span>
+                            <span class="row-end"><span id="about-version" class="row-value"></span><svg class="chevron"><use href="#i-chevron"/></svg></span>
+                        </button>
+                        <div id="about-details" class="about hidden">
+                            <dl id="about-list" class="facts"></dl>
+                            <button id="btn-copy-info" class="link" type="button">Copy diagnostics</button>
+                            <button id="btn-replay-intro" class="link" type="button">Replay the intro</button>
+                            <button id="btn-tap-test" class="link" type="button">Tap test</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Covers the window while the phone, or the Mac's screen, changes shape (veil.js). Outside
+         the app: mid-turn the window is not the one the app is laid out in -->
+    <div id="veil" class="veil" aria-hidden="true">
+        <canvas id="veil-frame" class="veil-frame"></canvas>
+        <div class="veil-mark"><span class="veil-dot"></span></div>
+        <p class="veil-text pill">Fitting your screen…</p>
+    </div>
+</body>
+</html>

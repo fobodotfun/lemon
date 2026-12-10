@@ -1,0 +1,3720 @@
+/*
+ * Lemon's look: an airy sky behind everything, frosted glass on top of it,
+ * dark ink for text, and lemon yellow only where something wants a tap.
+ * Every colour, blur and size the app uses is a token here.
+ */
+:root {
+    /* The sky (also painted by backdrop.js, same stops) */
+    --sky-1: #b9c8e8;
+    --sky-2: #a6c4e4;
+    --sky-3: #8fbfdc;
+    --sky-4: #a9d4e0;
+    --sky: radial-gradient(70% 40% at 15% 70%, rgba(120, 200, 215, 0.9), transparent 70%), radial-gradient(45% 30% at 100% 62%, rgba(255, 236, 150, 0.55), transparent 70%), linear-gradient(var(--sky-1) 0%, var(--sky-2) 40%, var(--sky-3) 70%, var(--sky-4) 100%);
+
+    /* Ink: body text on glass keeps at least 4.5:1 against the sky */
+    --ink: #0c1a22;
+    --ink-2: #213744;
+    --ink-3: #2f4856;
+    --ink-faint: rgba(12, 26, 34, 0.5);
+    --ink-wash: rgba(12, 26, 34, 0.07);
+    --hairline: rgba(12, 26, 34, 0.1);
+
+    /* The one accent: things that want a tap, or the thing that is on */
+    --lemon: #ffe04a;
+    --lemon-ink: #2a2300;
+    --lemon-glow: 0 1px 2px rgba(150, 120, 0, 0.25), 0 6px 16px rgba(230, 190, 0, 0.38);
+    --lemon-halo: 0 0 18px rgba(255, 224, 74, 0.7);
+    --lemon-glass: linear-gradient(135deg, rgba(255, 232, 110, 0.72), rgba(255, 226, 90, 0.42));
+
+    /* Glass: thin for wells, regular for floating chrome, card for content, solid for what sits on a card */
+    --glass-thin: rgba(255, 255, 255, 0.18);
+    --glass: rgba(255, 255, 255, 0.3);
+    --glass-card: rgba(255, 255, 255, 0.5);
+    --glass-thick: rgba(255, 255, 255, 0.56);
+    --glass-solid: rgba(255, 255, 255, 0.78);
+    --blur: blur(28px) saturate(1.7);
+    --blur-heavy: blur(36px) saturate(1.8);
+    /* A bright top edge and a hairline all round: what makes a pane read as glass, not as a tint */
+    --edge: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 0.5px rgba(255, 255, 255, 0.6);
+    --lift: 0 1px 2px rgba(10, 40, 60, 0.06), 0 12px 32px rgba(10, 40, 60, 0.18);
+    --lift-soft: 0 1px 1px rgba(10, 40, 60, 0.05), 0 6px 18px rgba(10, 40, 60, 0.09);
+    --press: 0.97;
+    /* Dark glass, for the terminal only */
+    --night: rgba(14, 32, 44, 0.86);
+    --night-solid: #12242f;
+    --night-text: #eef4f7;
+
+    /* State */
+    --ok: #1f9d5c;
+    --warn: #e0a800;
+    --warn-ink: #6b4a00;
+    --bad: #e5484d;
+    --bad-ink: #8e1a1e;
+
+    /* Type */
+    --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+    --font-display: -apple-system, 'SF Pro Display', system-ui, sans-serif;
+    --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+    /* Shape */
+    --radius-tile: 12px;
+    --radius-field: 14px;
+    --radius-card: 20px;
+    --radius-sheet: 28px;
+    /* Spacing steps on an 8pt rhythm */
+    --s1: 4px;
+    --s2: 8px;
+    --s3: 12px;
+    --s4: 16px;
+    --s5: 24px;
+    /* One key of the strip above the iOS keyboard: Apple's smallest comfortable target */
+    --key-h: 44px;
+    --slot: 52px;
+    --bar-gap: 6px;
+    --ease: cubic-bezier(0.2, 0.85, 0.25, 1);
+    --spring: cubic-bezier(0.25, 1.25, 0.4, 1);
+    /* Lemon's keyboard coming up or going away, the Mac or the shell resizing in the same motion (layout.js SLIDE_MS) */
+    --slide: 0.34s;
+
+    /* The two floating buttons of the Screen and the Terminal */
+    --fab: 48px;
+    --fab-gap: 12px;
+
+    /* Lemon's keyboard is drawn like the current iOS one: a sheet of dark glass over whatever is
+       behind it, and flat translucent keys on it. No gradients, bevels or drop shadows: those
+       are the old skeuomorphic keyboard, and read as dated at a glance */
+    --kb-glass: rgba(18, 22, 28, 0.64);
+    --kb-key: rgba(255, 255, 255, 0.14);
+    --kb-key-down: rgba(255, 255, 255, 0.38);
+    --kb-pad: rgba(255, 255, 255, 0.09);
+    --kb-legend: #fff;
+    --kb-legend-dim: rgba(255, 255, 255, 0.5);
+    --kb-blur: blur(34px) saturate(1.7);
+    --kb-lamp-off: rgba(255, 255, 255, 0.16);
+    --kb-dots: rgba(255, 255, 255, 0.3);
+    --kb-rim: rgba(255, 255, 255, 0.28);
+    /* A key is a slot with a cap drawn --lk-gap smaller: 36 to 40 tall, the function row slimmer */
+    --lk-gap: 5px;
+    --lk-fn-h: 38px;
+    --lk-pad-top: 6px;
+    --lk-pad-x: 6px;
+
+    /* The intro's pictures (introart.js): a Mac's desktop, small, on this phone */
+    --art-wall: #3a7ea8;
+    --art-menu: rgba(255, 255, 255, 0.3);
+    --art-window: rgba(255, 255, 255, 0.94);
+    --art-window-back: rgba(255, 255, 255, 0.5);
+    --art-dock: rgba(255, 255, 255, 0.42);
+    --intro-column: 420px;
+
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+}
+
+/* The phone in Light appearance: the same glass, light, as the iOS keyboard is there */
+@media (prefers-color-scheme: light) {
+    :root {
+        --kb-glass: rgba(226, 232, 238, 0.62);
+        --kb-key: rgba(255, 255, 255, 0.66);
+        --kb-key-down: rgba(255, 255, 255, 0.98);
+        --kb-pad: rgba(255, 255, 255, 0.36);
+        --kb-legend: #0f1e27;
+        --kb-legend-dim: rgba(15, 30, 39, 0.48);
+        --kb-lamp-off: rgba(15, 30, 39, 0.16);
+        --kb-dots: rgba(15, 30, 39, 0.3);
+        --kb-rim: rgba(255, 255, 255, 0.7);
+    }
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * iOS home-screen apps lay the page out smaller than the window (the status
+ * panel's width/height is cut off), but the page is still shown under that
+ * area if the document itself is big enough. So the document and .app are
+ * sized to the real window (--appw/--apph, set from JS), not to 100%: the sky
+ * runs on under the panel. Touches do not arrive there, so everything else
+ * keeps to the page (--cut-x / --cut-y).
+ */
+html, body {
+    margin: 0;
+    width: var(--appw, 100%);
+    height: var(--apph, 100%);
+    background: var(--sky-2);
+    background-image: var(--sky);
+    color: var(--ink);
+    font: 15px/1.3 var(--font);
+    /* Sideways, iOS enlarges the text of some blocks by itself (labels came out bigger than titles): never */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.mono {
+    font-family: var(--mono);
+}
+
+/* ---------- Shared pieces ---------- */
+
+/* Frosted glass over the sky (or the Mac) */
+.glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--edge), var(--lift);
+}
+
+/* The brand logo (the split lemon), always with its lemon glow */
+.logo {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    box-shadow: 0 0 14px rgba(255, 224, 74, 0.8);
+}
+
+.logo.big {
+    align-self: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    box-shadow: 0 0 40px rgba(255, 224, 74, 0.6), 0 10px 30px rgba(10, 40, 60, 0.2);
+}
+
+/* Primary action: lemon, dark text, warm glow. One per screen or card */
+.cta {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s2);
+    height: 52px;
+    padding: 0 var(--s5);
+    border-radius: 999px;
+    background: var(--lemon);
+    color: var(--lemon-ink);
+    font-weight: 650;
+    font-size: 1em;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-decoration: none;
+    box-shadow: var(--lemon-glow), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.cta svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2;
+}
+
+/* Secondary action: clear glass */
+.ghost {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+    padding: 0 var(--s5);
+    border-radius: 999px;
+    background: var(--glass-thick);
+    box-shadow: var(--edge), var(--lift-soft);
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.cta.small,
+.ghost.small {
+    height: 40px;
+    padding: 0 var(--s4);
+    font-size: 0.9em;
+}
+
+.ghost.small {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 0.85em;
+}
+
+/* Something that is switched on (Notifications) */
+.ghost.on {
+    background: var(--lemon);
+    color: var(--lemon-ink);
+    box-shadow: var(--lemon-glow);
+}
+
+/* Tertiary action: just the words */
+.link {
+    flex: none;
+    position: relative;
+    min-height: 36px;
+    padding: 0 var(--s2);
+    border-radius: 10px;
+    color: var(--ink-2);
+    font-size: 0.9em;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+/* Tappable a little beyond its words */
+.link::after {
+    content: '';
+    position: absolute;
+    inset: -4px -6px;
+}
+
+.link.danger {
+    color: var(--bad-ink);
+}
+
+/* Everything tappable answers the finger: it dips, then springs back */
+.cta,
+.ghost,
+.link,
+.round-btn,
+button.card,
+.row-link {
+    transition: transform 0.25s var(--spring), opacity 0.2s ease-in-out, background 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.cta:active,
+.ghost:active,
+button.card:active {
+    transform: scale(var(--press));
+}
+
+.link:active {
+    opacity: 0.55;
+}
+
+.cta[disabled],
+.ghost[disabled],
+.link[disabled] {
+    opacity: 0.5;
+}
+
+.round-btn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--ink);
+}
+
+.round-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+.round-btn.small {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    background: var(--ink-wash);
+    color: var(--ink-2);
+}
+
+/* Small to look at, full size to tap */
+.round-btn.small::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+}
+
+.round-btn.small svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 2.2;
+}
+
+.round-btn:active {
+    transform: scale(0.9);
+}
+
+.badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--lemon);
+    color: var(--lemon-ink);
+    font: 700 11px/18px var(--font);
+    text-align: center;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 2px 6px rgba(10, 40, 60, 0.2);
+}
+
+/* The bar: tab bar and dock. Equal round slots, equal gaps; a lemon disc slides to the one that is on */
+.bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--bar-gap);
+    padding: var(--bar-gap);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.4);
+    -webkit-backdrop-filter: var(--blur-heavy);
+    backdrop-filter: var(--blur-heavy);
+    box-shadow: var(--edge), var(--lift);
+}
+
+.bar-btn {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--slot);
+    height: var(--slot);
+    border-radius: 50%;
+    color: var(--ink-2);
+    transition: background 0.25s var(--ease), color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.25s var(--spring);
+}
+
+.bar-btn svg {
+    width: 24px;
+    height: 24px;
+}
+
+.bar-btn:active {
+    transform: scale(0.88);
+}
+
+.bar-btn.on {
+    color: var(--lemon-ink);
+}
+
+.bar-btn .badge {
+    top: 1px;
+    right: 1px;
+}
+
+/* The highlight that slides to the choice that is on (dom.js slideThumb): bars and segmented controls */
+.thumb {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.thumb.shown {
+    opacity: 1;
+    transition: transform 0.42s var(--spring), width 0.3s var(--ease), height 0.3s var(--ease), opacity 0.2s ease-in-out;
+}
+
+.bar > .thumb {
+    background: var(--lemon);
+    box-shadow: var(--lemon-halo), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Cards: glass panels on the sheet and in the tools */
+.card {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    width: 100%;
+    margin: 0;
+    padding: var(--s3);
+    border-radius: var(--radius-card);
+    background: var(--glass-card);
+    box-shadow: var(--edge), var(--lift-soft);
+    color: var(--ink);
+    text-align: left;
+}
+
+/* Something the Mac is waiting for: yellow glass */
+.card.ask {
+    background: var(--lemon-glass);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 244, 180, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 1px rgba(150, 120, 0, 0.08), 0 8px 22px rgba(200, 160, 0, 0.2);
+    color: var(--lemon-ink);
+}
+
+/* Something is wrong: warm, not alarming */
+.card.notice {
+    background: linear-gradient(135deg, rgba(255, 240, 214, 0.78), rgba(255, 232, 200, 0.5));
+    box-shadow: inset 0 0 0 0.5px rgba(255, 246, 228, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.85), var(--lift-soft);
+}
+
+.card-title {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.card-sub {
+    margin: 0;
+    font-size: 0.85em;
+    line-height: 1.4;
+    color: var(--ink-3);
+}
+
+.card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--s2);
+}
+
+/*
+ * The row every list is made of: an icon tile, two lines of text, and
+ * whatever acts on it at the end. Sessions, files, requests, empty states
+ * and their loading placeholders all share it, so they are the same height.
+ */
+.lead-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 62px;
+}
+
+div.lead-row:not(.card),
+span.lead-row {
+    min-height: 38px;
+}
+
+.lead-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-tile);
+    background: var(--glass-solid);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.9), 0 1px 2px rgba(10, 40, 60, 0.06);
+    color: var(--ink-2);
+}
+
+.lead-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.lead-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.lead-text > b,
+.lead-text > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lead-text > b {
+    font-size: 0.97em;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.lead-text > span {
+    font-size: 0.82em;
+    color: var(--ink-3);
+}
+
+.lead-text > span.mono {
+    font-size: 0.78em;
+}
+
+.lead-text > b,
+.lead-text > span {
+    line-height: 1.3;
+}
+
+.card.ask .lead-text > span {
+    color: rgba(42, 35, 0, 0.78);
+}
+
+/* Words that explain (a notice, an empty state) wrap instead of cutting off */
+.notice .lead-text > *,
+.empty-state .lead-text > * {
+    white-space: normal;
+}
+
+.notice .lead-text > span,
+.empty-state .lead-text > span {
+    line-height: 1.35;
+}
+
+.notice .lead-icon {
+    background: rgba(255, 255, 255, 0.8);
+    color: var(--warn-ink);
+}
+
+.chevron {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-faint);
+}
+
+.chevron svg,
+svg.chevron {
+    stroke-width: 2.2;
+}
+
+/* Nothing to show yet: the same row, as a quiet well with a dashed edge */
+.empty-state {
+    flex: none;
+    padding: var(--s3);
+    border-radius: var(--radius-card);
+    background: var(--glass-thin);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.empty-state .lead-icon {
+    background: var(--glass-thick);
+}
+
+/* Loading: the row's own shape with soft bars where the words will be */
+.skel {
+    pointer-events: none;
+}
+
+.skel .lead-icon,
+.skel .lead-text > * {
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: none;
+    color: transparent;
+    animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skel .lead-icon {
+    border-radius: var(--radius-tile);
+}
+
+.skel .lead-text > b {
+    width: 46%;
+}
+
+.skel .lead-text > span {
+    width: 72%;
+}
+
+.skel .lead-icon > *,
+.skel .chevron {
+    visibility: hidden;
+}
+
+@keyframes shimmer {
+    50% {
+        opacity: 0.45;
+    }
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+}
+
+.stack:empty {
+    display: none;
+}
+
+.scroll {
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+}
+
+.section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s3);
+}
+
+.section-title {
+    margin: 0 var(--s1);
+    font: 700 1.35em/1.15 var(--font-display);
+    letter-spacing: -0.025em;
+}
+
+/* Form fields: a label above, help below */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--ink-2);
+}
+
+.field > span {
+    margin: 0 var(--s1);
+}
+
+.field-help {
+    margin: 0 var(--s1);
+    font-size: 0.92em;
+    font-weight: 500;
+    color: var(--ink-3);
+}
+
+.field-help.bad {
+    color: var(--bad-ink);
+}
+
+.field input,
+.field textarea {
+    width: 100%;
+    height: 50px;
+    padding: 0 var(--s4);
+    border-radius: var(--radius-field);
+    border: 0;
+    background: rgba(255, 255, 255, 0.66);
+    box-shadow: inset 0 0 0 0.5px rgba(12, 26, 34, 0.14), inset 0 1px 2px rgba(10, 40, 60, 0.07);
+    color: var(--ink);
+    font: 17px var(--font);
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+    transition: box-shadow 0.2s ease-in-out, background 0.2s ease-in-out;
+}
+
+.field textarea {
+    height: auto;
+    padding: var(--s3) var(--s4);
+    line-height: 1.4;
+    resize: none;
+}
+
+/* Safari draws a search field its own way: make it one of ours */
+.field input[type='search'] {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+    color: var(--ink-faint);
+}
+
+.field input:focus,
+.field textarea:focus {
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: inset 0 0 0 2px var(--lemon), 0 0 16px rgba(255, 224, 74, 0.45);
+}
+
+.field input.mono,
+.field textarea.mono {
+    font-family: var(--mono);
+    font-size: 15px;
+}
+
+.switch {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 50px;
+    height: 30px;
+    margin: 0;
+    border-radius: 999px;
+    background: rgba(15, 30, 39, 0.14);
+    transition: background 0.25s var(--ease);
+}
+
+.switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(10, 40, 60, 0.25);
+    transition: transform 0.3s var(--spring);
+}
+
+.switch:checked {
+    background: var(--lemon);
+    box-shadow: var(--lemon-halo);
+}
+
+.switch:checked::after {
+    transform: translateX(20px);
+}
+
+.switch[disabled] {
+    opacity: 0.5;
+}
+
+/* Segmented control: the white thumb slides to the choice (dom.js pickSegment) */
+.seg {
+    position: relative;
+    flex: none;
+    display: flex;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--ink-wash);
+    box-shadow: inset 0 0.5px 1px rgba(10, 40, 60, 0.08);
+}
+
+.seg button {
+    position: relative;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 0.82em;
+    font-weight: 600;
+    color: var(--ink-3);
+    white-space: nowrap;
+    transition: color 0.25s var(--ease);
+}
+
+.seg button.on {
+    color: var(--ink);
+}
+
+.seg > .thumb {
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(10, 40, 60, 0.12), 0 2px 8px rgba(10, 40, 60, 0.1);
+}
+
+/* Across a whole form instead of at the end of a row */
+.seg.wide {
+    padding: 3px;
+    border-radius: var(--radius-field);
+}
+
+.seg.wide button {
+    flex: 1;
+    height: 44px;
+    border-radius: 11px;
+    font-size: 1em;
+}
+
+.seg.wide > .thumb {
+    border-radius: 11px;
+}
+
+.error {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: rgba(229, 72, 77, 0.14);
+    box-shadow: inset 0 0 0 0.5px rgba(229, 72, 77, 0.35);
+    color: var(--bad-ink);
+    font-size: 0.85em;
+    font-weight: 500;
+}
+
+/* One line of news at the top, the same from every part of the app */
+.toast {
+    position: absolute;
+    /* Centred on the views' column, not on the window (--cut-x) */
+    left: calc((100% - var(--cut-x, 0px)) / 2);
+    top: calc(var(--sat) + var(--s3));
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    max-width: calc(100% - var(--cut-x, 0px) - 32px);
+    min-height: 44px;
+    padding: 6px 18px 6px 16px;
+    border-radius: 22px;
+    background: rgba(250, 252, 253, 0.9);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--edge), var(--lift);
+    color: var(--ink);
+    font-size: 0.9em;
+    font-weight: 600;
+    line-height: 1.3;
+    transform: translate(-50%, -24px) scale(0.96);
+    opacity: 0;
+    transition: opacity 0.25s ease-in-out, transform 0.45s var(--spring);
+    z-index: 30;
+    pointer-events: none;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.toast-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-left: -6px;
+    border-radius: 50%;
+    background: var(--ok);
+    color: #fff;
+}
+
+.toast-mark.bad {
+    background: var(--bad);
+}
+
+.toast-mark svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6;
+}
+
+/* ---------- Layout: the Mac on top, the controls below ---------- */
+
+.app {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--appw, 100%);
+    height: var(--apph, 100%);
+    overflow: hidden;
+    /* clip, where the browser has it: the blurred sky is larger than the app, and a hidden
+       box can still be scrolled by the browser itself (bringing a key or a field into view) */
+    overflow: clip;
+    display: grid;
+    /* Everything but the part of the window iOS's status panel covers (--cut-x, viewport.js: the
+       folded Duo; 0 anywhere else). The sky shows there and nothing else: it takes no touches */
+    grid-template-columns: calc(100% - var(--cut-x, 0px));
+    /* The Mac or the shell on top, the deck below. --top-h (app.js) follows the Mac's shape on
+       the Screen held upright: the Mac at full width, or the upper half. Every other pose says
+       its own share below. Always two lengths, so a keyboard coming up moves the edge smoothly */
+    grid-template-rows: var(--rows-top, var(--top-h, 50%)) minmax(0, 1fr);
+    transition: grid-template-rows var(--slide) var(--ease);
+    /* The height the app really has: the whole window, or what the iOS keyboard leaves */
+    --app-h: var(--apph, 100vh);
+    --fab-bottom: calc(max(var(--cut-y, 0px), var(--sab)) + var(--fab-gap));
+    /* Lemon's keyboard, upright: its keys grow with the lower half, once the trackpad under them has its 175px */
+    --lk-pad-bottom: var(--fab-bottom);
+    --lk-h: clamp(41px, calc((var(--app-h) / 2 - var(--lk-pad-top) - var(--lk-pad-bottom) - var(--lk-fn-h) - 183px) / 5), 45px);
+    --lk-total: calc(var(--lk-fn-h) + 5 * var(--lk-h));
+}
+
+/* Sideways the keys are wide, so they can stay low and leave the Mac its height */
+.app.is-landscape {
+    --lk-h: 41px;
+    --lk-pad-bottom: calc(max(var(--cut-y, 0px), var(--sab)) + 4px);
+}
+
+/* The Terminal, and the Screen sideways: the shell or the Mac is the whole view */
+.app.term-on,
+.app.immersive {
+    --rows-top: 100%;
+}
+
+/* Lemon's keyboard up. Upright it is the lower half (on the Screen --top-h says the same);
+   sideways it takes what its six rows need */
+.app.laptop.term-on {
+    --rows-top: 50%;
+}
+
+.app.laptop.is-landscape {
+    --rows-top: calc(100% - var(--lk-total) - var(--lk-pad-top) - var(--lk-pad-bottom));
+    /* "more" floats over the Mac's corner, just above the keys */
+    --fab-bottom: calc(var(--lk-total) + var(--lk-pad-top) + max(var(--cut-y, 0px), var(--sab)) + 4px + var(--fab-gap));
+}
+
+/* Typing on the phone's own keyboard: the app ends at its top edge, the deck is as tall
+   as the key strip, the Mac or the shell gets everything above */
+.app.kb-open {
+    height: var(--vvh, 100%);
+    --app-h: var(--vvh, 100vh);
+    grid-template-rows: minmax(0, 1fr) auto;
+}
+
+/* The sky, tinted by a blurred copy of the Mac (backdrop.js) */
+.backdrop {
+    position: absolute;
+    left: -15%;
+    top: -15%;
+    width: 130%;
+    height: 130%;
+    pointer-events: none;
+    filter: blur(40px);
+}
+
+/* ---------- Mac screen ---------- */
+
+.screen {
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+    /* The Mac sits on the sky like a card; square again when it fills the phone */
+    border-radius: 0 0 var(--radius-sheet) var(--radius-sheet);
+    transition: border-radius var(--slide) var(--ease), background-color var(--slide) var(--ease);
+}
+
+.app.kb-open .screen,
+.app.term-on .screen,
+.app.immersive .screen,
+.app.laptop .screen {
+    border-radius: 0;
+}
+
+.stage {
+    position: absolute;
+    /* Edge to edge, under the status bar: every pixel goes to the Mac */
+    inset: 0;
+}
+
+.rfb {
+    width: 100%;
+    height: 100%;
+}
+
+/* noVNC paints its own grey backdrop inline */
+.rfb > div {
+    background: transparent !important;
+    overflow: hidden !important;
+}
+
+.rfb canvas {
+    flex: none;
+    margin: 0 !important;
+    opacity: 0;
+    transition: opacity 0.5s var(--ease);
+}
+
+.app.connected .rfb canvas {
+    opacity: 1;
+}
+
+/* Live video of the Mac, laid exactly over the VNC canvas */
+.mac-video {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s var(--ease);
+}
+
+.app.connected.video-live .mac-video {
+    opacity: 1;
+}
+
+/* Before the Mac shows: the logo breathing, and what is happening */
+.empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    pointer-events: none;
+    transition: opacity 0.4s var(--ease);
+}
+
+.app.connected .empty {
+    opacity: 0;
+}
+
+/* No Mac to show yet, and no keyboard or shell sharing the window (so: the app starting
+   up): the message belongs in the middle of the phone, not of the band the Mac will
+   take. The band stops clipping, and the stage clips for it */
+.app:not(.connected):not(.laptop):not(.kb-open):not(.term-on) .screen {
+    overflow: visible;
+    z-index: 1;
+}
+
+.app:not(.connected):not(.laptop):not(.kb-open):not(.term-on) .stage {
+    overflow: hidden;
+}
+
+.app:not(.connected):not(.laptop):not(.kb-open):not(.term-on) .empty {
+    bottom: auto;
+    height: var(--app-h);
+}
+
+.pill {
+    margin: 0;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.logo.pulse {
+    animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% {
+        box-shadow: 0 0 60px rgba(255, 224, 74, 0.9), 0 10px 30px rgba(10, 40, 60, 0.2);
+        transform: scale(1.04);
+    }
+}
+
+.touch {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+}
+
+.cursor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 20px;
+    height: 20px;
+    margin: -2px 0 0 -4px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s var(--ease);
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+    z-index: 3;
+}
+
+.cursor svg {
+    fill: #fff;
+    stroke: #000;
+    stroke-width: 1.2;
+}
+
+.app.connected .cursor.visible {
+    opacity: 1;
+}
+
+.cursor.pressed svg {
+    fill: #000;
+    stroke: #fff;
+}
+
+/* ---------- Deck: everything under the Mac or the shell (trackpad space, and a keyboard when one is up) ---------- */
+
+.deck {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    /* A keyboard on its way in or out is cut off at the deck's edge: that is the slide */
+    overflow: hidden;
+    transition: background-color var(--slide) var(--ease);
+}
+
+/* Up against the iOS keyboard only the key strip is left, and nothing of ours is down by the home indicator */
+.app.kb-open .deck {
+    padding: 6px calc(var(--sar) + 6px) 6px calc(var(--sal) + 6px);
+}
+
+/* Lemon's keyboard up: the deck is the lower half of a laptop */
+.app.laptop .deck {
+    padding: calc(var(--lk-pad-top) + 4px) calc(var(--sar) + var(--lk-pad-x)) var(--lk-pad-bottom) calc(var(--sal) + var(--lk-pad-x));
+    /* square: this is the lower half of one flat screen, not a sheet floating over it */
+    background: var(--kb-glass);
+    -webkit-backdrop-filter: var(--kb-blur);
+    backdrop-filter: var(--kb-blur);
+    /* the bright rim glass has along its top edge */
+    box-shadow: inset 0 0.5px 0 var(--kb-rim);
+}
+
+/* ---------- The two floating buttons, and the menu behind the second ---------- */
+
+/*
+ * All the chrome the Screen and the Terminal have at rest: the keyboard at the
+ * bottom left, everything else behind "more" at the bottom right. Both stay
+ * inside the page (--cut-x: iOS takes the touches beyond it) and clear of the
+ * home indicator, and dim when left alone so they sit lightly on the Mac.
+ */
+.fab {
+    position: absolute;
+    bottom: var(--fab-bottom);
+    display: none;
+    place-items: center;
+    width: var(--fab);
+    height: var(--fab);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.42);
+    -webkit-backdrop-filter: var(--blur-heavy);
+    backdrop-filter: var(--blur-heavy);
+    box-shadow: var(--edge), var(--lift);
+    color: var(--ink);
+    transition: opacity 0.4s var(--ease), bottom var(--slide) var(--ease), background-color var(--slide) var(--ease), color var(--slide) var(--ease), transform 0.25s var(--spring);
+    z-index: 7;
+}
+
+.app.view-screen .fab,
+.app.view-terminal .fab {
+    display: grid;
+}
+
+.fab-kb {
+    left: calc(var(--sal) + var(--fab-gap));
+}
+
+.fab-more {
+    right: calc(var(--cut-x, 0px) + var(--sar) + var(--fab-gap));
+}
+
+.fab svg {
+    width: 24px;
+    height: 24px;
+}
+
+.fab:active {
+    transform: scale(0.9);
+}
+
+.fab .badge {
+    top: -2px;
+    right: -2px;
+}
+
+.app.fabs-idle:not(.menu-open) .fab {
+    opacity: 0.45;
+}
+
+/* The iOS keyboard is up: its key strip has Commands and the button that puts it away */
+.app.kb-open .fab,
+.app.kb-open .dock,
+/* A desktop browser has no keyboard to raise */
+.app.no-touch .fab-kb,
+/* Sideways Lemon's keyboard runs along the whole bottom edge and has its own key to put it away */
+.app.laptop.is-landscape .fab-kb {
+    display: none;
+}
+
+/* Upright under Lemon's keyboard they are the round buttons beside a laptop's trackpad */
+.app.laptop:not(.is-landscape) .fab {
+    background: var(--kb-key);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    color: var(--kb-legend);
+    opacity: 1;
+}
+
+/* The menu: one column of round slots rising from the "more" button */
+.dock {
+    position: absolute;
+    right: calc(var(--cut-x, 0px) + var(--sar) + var(--fab-gap) - var(--bar-gap));
+    bottom: calc(var(--fab-bottom) + var(--fab) + 10px);
+    flex-direction: column;
+    --bar-gap: 4px;
+    /* Six slots in the Terminal: they shrink before the column outgrows a phone held sideways */
+    --slot: clamp(34px, calc((var(--app-h) - var(--fab-bottom) - var(--fab) - 28px) / 6 - var(--bar-gap)), var(--fab));
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px) scale(0.92);
+    transform-origin: bottom right;
+    transition: opacity 0.2s var(--ease), transform 0.3s var(--spring), bottom var(--slide) var(--ease);
+    z-index: 7;
+}
+
+/* While the menu is open the touch that closes it lands here, not on the Mac or the shell under it */
+.app.menu-open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+}
+
+.app.menu-open .dock {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+}
+
+.app:not(.view-screen):not(.view-terminal) .dock {
+    display: none;
+}
+
+/* One bar, two sets of buttons: the Screen's controls, or the Terminal's toolbar */
+.app.term-on .dock .for-screen,
+.app:not(.term-on) .dock .for-term {
+    display: none;
+}
+
+/* The dot that says whether the screen is connected, on the "more" button */
+.status-dot {
+    position: absolute;
+    bottom: 9px;
+    right: 9px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink-faint);
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+}
+
+/* Only the Screen has a connection to speak of */
+.app:not(.view-screen) .status-dot {
+    display: none;
+}
+
+.status-dot[data-state='connected'] {
+    background: var(--ok);
+}
+
+.status-dot[data-state='connecting'] {
+    background: var(--warn);
+    animation: blink 1s ease-in-out infinite;
+}
+
+.status-dot[data-state='error'] {
+    background: var(--bad);
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0.25;
+    }
+}
+
+/* ---------- Lemon's keyboard: a MacBook's, where the screen has room for real keys (laptopkeys.js) ---------- */
+
+/*
+ * Six rows, each fourteen and a half keys wide. A key is a slot (--u keys
+ * wide) with a cap drawn inside it: the slots touch, so no touch falls
+ * between two keys, and every row lines up on the same grid. Always laid
+ * out where it can be used, at no height until it is wanted.
+ */
+.laptop-keys {
+    position: relative;
+    flex: none;
+    display: none;
+    flex-direction: column;
+    height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(18px);
+    touch-action: none;
+    transition: height var(--slide) var(--ease), opacity var(--slide) var(--ease), transform var(--slide) var(--ease);
+    /* Above the trackpad that lies over the whole window sideways */
+    z-index: 2;
+}
+
+.app.can-laptop .laptop-keys {
+    display: flex;
+}
+
+.app.laptop .laptop-keys {
+    height: var(--lk-total);
+    opacity: 1;
+    transform: none;
+}
+
+.lk-row {
+    flex: none;
+    display: flex;
+    height: var(--lk-h);
+}
+
+.lk-row.lk-fn {
+    height: var(--lk-fn-h);
+}
+
+.lk-key {
+    flex: var(--u, 1) 1 0;
+    display: flex;
+    min-width: 0;
+    padding: calc(var(--lk-gap) / 2);
+    touch-action: none;
+}
+
+.lk-cap {
+    position: relative;
+    flex: 1;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    min-width: 0;
+    border-radius: 9px;
+    background: var(--kb-key);
+    color: var(--kb-legend);
+    font: 400 16px/1 var(--font);
+    transition: transform 0.09s var(--ease), background-color 0.09s var(--ease);
+    pointer-events: none;
+}
+
+/* A key going down: the glass brightens under the finger */
+.lk-key.down .lk-cap,
+.lk-key.tap:active .lk-cap {
+    transform: scale(0.96);
+    background: var(--kb-key-down);
+}
+
+/* Two legends: the shifted character above, dim until shift is on */
+.lk-key.dual .lk-cap {
+    gap: 3px;
+}
+
+.lk-key.dual .lk-main {
+    font-size: 14px;
+}
+
+.lk-alt {
+    font-size: 12px;
+    color: var(--kb-legend-dim);
+}
+
+.laptop-keys.shifted .lk-alt {
+    color: var(--kb-legend);
+}
+
+.laptop-keys.shifted .dual .lk-main {
+    color: var(--kb-legend-dim);
+}
+
+/* fn on: the number row is F1 to F12, one legend each */
+.lk-key.as-fn .lk-alt {
+    display: none;
+}
+
+.lk-key.as-fn.dual .lk-main {
+    font-size: 12px;
+}
+
+/* Named keys carry a thin symbol, set to the side it sits on a MacBook's cap */
+.lk-key.named .lk-main {
+    font-size: 15px;
+    font-weight: 300;
+}
+
+.lk-fn .lk-main {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
+.lk-fn svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 1.5;
+}
+
+.lk-key.start .lk-cap {
+    justify-items: start;
+    padding-left: 10px;
+}
+
+.lk-key.end .lk-cap {
+    justify-items: end;
+    padding-right: 10px;
+}
+
+/* A modifier that is on (held, set for the next key, or locked) lights lemon; locked, it gets a bar */
+.lk-key.mod.lit .lk-cap {
+    background: var(--lemon);
+    color: var(--lemon-ink);
+}
+
+.lk-key.mod.locked .lk-cap::after {
+    content: '';
+    position: absolute;
+    left: 32%;
+    right: 32%;
+    bottom: 4px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--lemon-ink);
+}
+
+/* Caps lock has a lamp, as it does on the real thing */
+.lk-light {
+    position: absolute;
+    left: 7px;
+    top: 7px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--kb-lamp-off);
+}
+
+.lk-key.lit .lk-light {
+    background: var(--lemon);
+    box-shadow: 0 0 6px var(--lemon);
+}
+
+/* The arrows, an inverted T: up and down share one key's height, left and right are drawn as
+   low as they are, but a finger may land anywhere in their full-height slots */
+.lk-stack {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.lk-stack .lk-key {
+    flex: 1 1 0;
+    padding-block: 1px;
+}
+
+.lk-stack .lk-key:first-child {
+    padding-top: calc(var(--lk-gap) / 2);
+}
+
+.lk-stack .lk-key:last-child {
+    padding-bottom: calc(var(--lk-gap) / 2);
+}
+
+.lk-key.low .lk-cap {
+    flex: 1 1 0;
+    align-self: flex-end;
+    height: calc((var(--lk-h) - var(--lk-gap)) / 2 - 1px);
+}
+
+.lk-key.arrow .lk-main {
+    /* the small triangle glyphs draw far smaller than letters at the same size */
+    font-size: 15px;
+}
+
+/* ---------- Key strip: the keys the iOS keyboard lacks, right above it ---------- */
+
+.keystrip {
+    position: relative;
+    flex: none;
+    display: none;
+    gap: 5px;
+    min-width: 0;
+    height: var(--key-h);
+    z-index: 2;
+}
+
+.app.kb-open .keystrip {
+    display: flex;
+}
+
+/* The view's keys: as many as fit, the rest a sideways swipe away (the fading edge says so) */
+.ks-row {
+    flex: 1;
+    display: flex;
+    gap: 5px;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    border-radius: 12px;
+    -webkit-mask: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+    mask: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+    /* The last key can be pulled clear of the fade */
+    padding-right: 16px;
+}
+
+.ks-row::-webkit-scrollbar {
+    display: none;
+}
+
+.ks-key,
+.ks-end {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: var(--key-h);
+    padding: 0 10px;
+    border-radius: 12px;
+    background: var(--glass-thick);
+    box-shadow: var(--edge), 0 1px 2px rgba(10, 40, 60, 0.12);
+    color: var(--ink);
+    font: 600 15px/1 var(--font);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--spring);
+}
+
+/* One character: arrows and symbols, drawn larger and in the shell's own letters */
+.ks-key.glyph {
+    padding: 0;
+    font: 500 19px/1 var(--mono);
+}
+
+.ks-key:active,
+.ks-end:active {
+    transform: scale(0.92);
+}
+
+.ks-key.flash {
+    animation: key-flash 0.28s var(--ease);
+}
+
+@keyframes key-flash {
+    from {
+        background: var(--glass-solid);
+        box-shadow: var(--edge), var(--lemon-halo);
+    }
+}
+
+/* A modifier waiting for its key turns lemon; locked on, it gets a bar under it */
+.ks-key.armed {
+    background: var(--lemon);
+    color: var(--lemon-ink);
+    box-shadow: var(--lemon-glow), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.ks-key.locked::after {
+    content: '';
+    position: absolute;
+    left: 30%;
+    right: 30%;
+    bottom: 5px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--lemon-ink);
+}
+
+.ks-end {
+    width: var(--key-h);
+    padding: 0;
+}
+
+.ks-end svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* Commands: the one lemon thing in the row, because it is the way to everything else */
+.ks-commands {
+    background: var(--lemon);
+    color: var(--lemon-ink);
+    box-shadow: var(--lemon-glow), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.ks-commands svg {
+    fill: currentColor;
+    stroke-width: 1.2;
+}
+
+.bar-btn svg:has(use[href='#i-commands']) {
+    fill: currentColor;
+    stroke-width: 1.2;
+}
+
+/* Off-screen field that only exists to summon the iOS keyboard */
+.ios-input {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    white-space: pre;
+    opacity: 0;
+    font-size: 16px;
+    color: transparent;
+    caret-color: transparent;
+    pointer-events: none;
+    /* body disables selection; editing needs it back or iOS won't type */
+    -webkit-user-select: text;
+    user-select: text;
+    outline: none;
+}
+
+/* ---------- Trackpad ---------- */
+
+/*
+ * Upright, whatever the Mac leaves under it is trackpad: no panel, no label,
+ * the sky and a glow of dots where a finger is. Under Lemon's keyboard it is
+ * a laptop's trackpad, between the two round buttons.
+ */
+.trackpad,
+.term-pad {
+    position: relative;
+    display: none;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    touch-action: none;
+    transition: background-color var(--slide) var(--ease), margin var(--slide) var(--ease);
+}
+
+.app:not(.term-on):not(.kb-open) .trackpad,
+.app.laptop.term-on:not(.is-landscape) .term-pad {
+    display: block;
+}
+
+.app.laptop:not(.is-landscape) .trackpad,
+.app.laptop:not(.is-landscape) .term-pad {
+    margin: 8px calc(var(--fab) + var(--fab-gap)) 0;
+    border-radius: 18px;
+    background: var(--kb-pad);
+    box-shadow: inset 0 0 0 0.5px var(--kb-lamp-off);
+}
+
+/* In the Terminal the pad scrolls the shell: a short track says which way */
+.term-pad::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 4px;
+    height: 40px;
+    margin: -20px 0 0 -2px;
+    border-radius: 2px;
+    background: var(--kb-lamp-off);
+}
+
+/* Dot matrix that lights up around your finger */
+.pad-dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(15, 30, 39, 0.35) 1px, transparent 1.4px);
+    background-size: 18px 18px;
+    background-position: center;
+    -webkit-mask: radial-gradient(130px circle at var(--gx, 50%) var(--gy, 50%), #000, transparent 75%);
+    mask: radial-gradient(130px circle at var(--gx, 50%) var(--gy, 50%), #000, transparent 75%);
+    opacity: 0;
+    transition: opacity 0.35s var(--ease);
+    pointer-events: none;
+}
+
+.app.laptop .pad-dots {
+    background-image: radial-gradient(circle, var(--kb-dots) 1px, transparent 1.4px);
+}
+
+.trackpad.active .pad-dots {
+    opacity: 1;
+}
+
+.pad-ripple {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    margin: -40px 0 0 -40px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 0 18px rgba(255, 224, 74, 0.6);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pad-ripple.go {
+    animation: ripple 0.5s var(--ease);
+}
+
+@keyframes ripple {
+    from {
+        opacity: 0.9;
+        transform: scale(0.2);
+    }
+    to {
+        opacity: 0;
+        transform: scale(1.4);
+    }
+}
+
+/* ---------- Sheets ---------- */
+
+/*
+ * A sheet springs up from the bottom edge and is dragged back down by its
+ * handle (sheet.js). Sign in and pairing are the exception: cards in the
+ * middle (.center), because the screen behind them is not the app yet.
+ */
+.sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    /* The dim covers the whole window; the sheet stays in the views' column */
+    padding: calc(var(--sat) + var(--s5)) var(--cut-x, 0px) 0 0;
+    /* Dim only: a backdrop-filter here would stop the sheet's own frost seeing the app (Safari) */
+    background: rgba(16, 44, 62, 0.3);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s var(--ease);
+    z-index: 20;
+}
+
+.sheet-backdrop.center {
+    align-items: center;
+    padding: calc(var(--sat) + var(--s4)) calc(var(--cut-x, 0px) + var(--sar) + var(--s4)) calc(max(var(--cut-y, 0px), var(--sab)) + var(--s4)) calc(var(--sal) + var(--s4));
+}
+
+.sheet-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+
+
+.sheet {
+    width: min(480px, 100%);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    /* Denser than the other glass: a sheet must read over any Mac screen, blur or not */
+    background: rgba(244, 249, 252, 0.86);
+    -webkit-backdrop-filter: var(--blur-heavy);
+    backdrop-filter: var(--blur-heavy);
+    box-shadow: var(--edge), 0 -8px 40px rgba(10, 40, 60, 0.24);
+    color: var(--ink);
+    transform: translateY(100%);
+    transition: transform 0.5s var(--ease);
+}
+
+.sheet-backdrop.open .sheet {
+    transform: none;
+    transition: transform 0.55s cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+/* Under the finger: no easing, it follows exactly */
+.sheet.dragging {
+    transition: none;
+}
+
+/* The centred card (sign in, pairing): its own padding, scrolls as a whole */
+.sheet.plain {
+    width: min(380px, 100%);
+    overflow-y: auto;
+    gap: var(--s3);
+    padding: 26px 20px 20px;
+    border-radius: 32px;
+    box-shadow: var(--edge), 0 24px 60px rgba(10, 40, 60, 0.28);
+    transform: translateY(16px) scale(0.97);
+    touch-action: pan-y;
+}
+
+.sheet-grab {
+    flex: none;
+    display: block;
+    height: 22px;
+    touch-action: none;
+}
+
+.sheet-grab::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 3px;
+    background: rgba(12, 26, 34, 0.2);
+}
+
+.sheet-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: 0 20px var(--s3);
+    touch-action: none;
+}
+
+.sheet-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    margin: 0;
+    padding: 2px 20px calc(max(var(--cut-y, 0px), var(--sab)) + var(--s5));
+}
+
+/* A field in a sheet is being typed in. The sheet itself still runs to the bottom of the
+   screen, behind the iOS keyboard: Safari's own bars over the keyboard (address pill, AutoFill
+   bar) are see-through, and a sheet cut off above them left the page behind showing in the gap.
+   Only its content ends at the top of the keyboard, so every field can scroll into view.
+   A centred sheet (sign-in, pairing) is centred in what is left above the keyboard */
+.app.view-typing .sheet-backdrop.center {
+    padding-bottom: calc(var(--apph, 100vh) - var(--vvh, 100vh) + var(--s4));
+}
+
+.app.view-typing .sheet-body {
+    padding-bottom: calc(var(--apph, 100vh) - var(--vvh, 100vh) + var(--s4));
+    /* scrollIntoView aims for the part above the keyboard, not the middle of the whole sheet */
+    scroll-padding-bottom: calc(var(--apph, 100vh) - var(--vvh, 100vh));
+}
+
+/* ...unless the app itself already ends there: typing on the Screen or in the Terminal */
+.app.kb-open.view-typing .sheet-body {
+    padding-bottom: var(--s4);
+    scroll-padding-bottom: 0;
+}
+
+/* Flex children must not be squeezed to fit: the body scrolls instead */
+.sheet-body > * {
+    flex: none;
+}
+
+.sheet h1 {
+    margin: 4px 0 0;
+    text-align: center;
+    font: 700 1.55em/1.1 var(--font-display);
+    letter-spacing: -0.03em;
+}
+
+.sheet h2 {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 700 1.45em/1.2 var(--font-display);
+    letter-spacing: -0.025em;
+}
+
+/* The line under a sheet's title: what this thing is */
+.sheet-sub {
+    margin: -6px 0 var(--s1);
+    font-size: 0.9em;
+    line-height: 1.4;
+    color: var(--ink-3);
+    word-break: break-word;
+}
+
+.sub {
+    margin: -4px 0 6px;
+    text-align: center;
+    font-size: 0.95em;
+    line-height: 1.4;
+    color: var(--ink-3);
+}
+
+.fine {
+    margin: 0 var(--s1);
+    text-align: center;
+    font-size: 0.8em;
+    line-height: 1.45;
+    color: var(--ink-3);
+}
+
+.switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s1) 2px;
+    font-size: 0.95em;
+    font-weight: 500;
+}
+
+/* ---------- Commands (commandsheet.js): search, then every command with its key ---------- */
+
+/* A set height, so the sheet does not jump as a search narrows the list */
+.sheet-backdrop.commands .sheet {
+    height: min(100%, 540px);
+}
+
+.cmd-list,
+.cmd-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+}
+
+.cmd-list > .group-label {
+    margin-bottom: calc(var(--s2) * -1);
+}
+
+.cmd-head {
+    align-items: center;
+    margin-bottom: calc(var(--s2) * -1);
+}
+
+.cmd-head .group-label {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.cmd-row {
+    min-height: 50px;
+}
+
+/* The key a command stands for, as a keycap */
+.keycap {
+    flex: none;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: var(--ink-wash);
+    box-shadow: inset 0 -1px 0 rgba(12, 26, 34, 0.14);
+    color: var(--ink-2);
+    font: 600 12px/1.2 var(--font);
+    white-space: nowrap;
+}
+
+.cmd-form-end {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+}
+
+/* Cancel keeps to the right when there is nothing to delete */
+.cmd-form-end > :only-child {
+    margin-left: auto;
+}
+
+.switch-row .lead-text > span {
+    white-space: normal;
+}
+
+/* Numbered steps (pairing) */
+.steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 14px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.45);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.7);
+    list-style: none;
+    font-size: 0.92em;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+.steps li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.step-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--lemon);
+    color: var(--lemon-ink);
+    font-size: 0.8em;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(230, 190, 0, 0.35);
+}
+
+.steps code {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.75);
+    font: 600 0.95em var(--mono);
+}
+
+.field input.pair-code {
+    text-align: center;
+    letter-spacing: 0.12em;
+    font: 600 19px var(--mono);
+    text-transform: uppercase;
+}
+
+/* Grouped rows, like iOS Settings: a small grey label, then one white-glass list */
+.group-label {
+    margin: var(--s2) var(--s3) calc(var(--s1) * -1);
+    font-size: 0.8em;
+    font-weight: 600;
+    color: var(--ink-3);
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.6);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8), 0 1px 2px rgba(10, 40, 60, 0.05);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    width: 100%;
+    min-height: 52px;
+    padding: var(--s2) var(--s3) var(--s2) var(--s4);
+    font-size: 0.97em;
+    font-weight: 500;
+    text-align: left;
+}
+
+/* A hairline between rows, starting where the words do */
+.row + .row,
+.row + .code-panel,
+.row + .about {
+    background: linear-gradient(var(--hairline), var(--hairline)) no-repeat var(--s4) 0 / 100% 0.5px;
+}
+
+/* A row whose label needs a line of explanation under it */
+.row-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.row-note {
+    font-size: 0.82em;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--ink-3);
+}
+
+.row-note.bad {
+    color: var(--bad-ink);
+}
+
+.row-link:active {
+    opacity: 0.55;
+}
+
+.row-end {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+}
+
+.row-value {
+    font-size: 0.95em;
+    color: var(--ink-3);
+}
+
+.row-link[aria-expanded='true'] .chevron {
+    transform: rotate(90deg);
+}
+
+.row-link .chevron {
+    transition: transform 0.3s var(--spring);
+}
+
+/* The Screen's connection: a dot and a word */
+.status-text {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.95em;
+    color: var(--ink-3);
+}
+
+.status-text::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink-faint);
+}
+
+.status-text[data-state='connected']::before {
+    background: var(--ok);
+}
+
+.status-text[data-state='connecting']::before {
+    background: var(--warn);
+    animation: blink 1s ease-in-out infinite;
+}
+
+/* The pairing code for another app, inside its group */
+.code-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--s3) var(--s4) var(--s4);
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.code-big {
+    font-size: 1.5em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.code-big:empty {
+    display: none;
+}
+
+.code-note {
+    font-size: 0.85em;
+    line-height: 1.4;
+    color: var(--ink-3);
+}
+
+/* About, opened: the facts a bug report needs */
+.about {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s2);
+    padding: var(--s3) var(--s3) var(--s3) var(--s4);
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px var(--s4);
+    width: 100%;
+    margin: 0;
+    font-size: 0.85em;
+}
+
+.facts dt {
+    color: var(--ink-3);
+}
+
+.facts dd {
+    margin: 0;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 0.95em;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.about .link {
+    margin-left: calc(var(--s2) * -1);
+}
+
+/* One check on the Mac (the Your Mac sheet) */
+.check-row {
+    justify-content: flex-start;
+    min-height: 54px;
+}
+
+.check-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--ok);
+    color: #fff;
+}
+
+.check-mark svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6;
+}
+
+/* Information only: nothing to pass or fail */
+.check-mark.info {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--ink-faint);
+}
+
+/* The command that fixes a failing check */
+.fix {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    padding: var(--s2) var(--s2) var(--s3) var(--s3);
+    border-radius: var(--radius-tile);
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.fix-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8em;
+    font-weight: 600;
+    color: var(--ink-3);
+}
+
+.fix code {
+    font-size: 0.82em;
+    line-height: 1.45;
+    word-break: break-word;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+/* A paired device: its name, when it was last used, rename and unpair */
+.device-row {
+    gap: var(--s2);
+    min-height: 62px;
+}
+
+.device-row .field {
+    flex: 1;
+}
+
+.device-row .field input {
+    height: 44px;
+}
+
+/* ---------- Sideways: the Mac you drive like a trackpad, wherever you touch ---------- */
+
+/*
+ * The Mac gets the whole window (Lemon's keyboard, sideways, lies over its
+ * lower part): nothing is set aside for controls, so no shape of Mac
+ * leaves a strip of sky beside or under it.
+ */
+.app.immersive .deck {
+    /* Unclipped: the trackpad below reaches up out of it */
+    overflow: visible;
+}
+
+/* Invisible trackpad laid over the whole window, from the deck's lower edge up */
+.app.immersive .trackpad {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--app-h);
+}
+
+.app.immersive .pad-dots {
+    display: none;
+}
+
+/* ---------- Views: Home and the full-screen tools (Files, Secrets) ---------- */
+
+/*
+ * A view covers the app's column (all but --cut-x); the Mac screen and its deck
+ * stay underneath for the Screen and Terminal tools. Padding keeps everything
+ * out from under iOS's status panel at the bottom (--cut-y).
+ */
+.view {
+    position: absolute;
+    inset: 0 var(--cut-x, 0px) 0 0;
+    display: none;
+    flex-direction: column;
+    --pad-top: calc(var(--sat) + 12px);
+    --pad-right: calc(var(--sar) + 16px);
+    --pad-bottom: calc(max(var(--cut-y, 0px), var(--sab)) + 16px);
+    --pad-left: calc(var(--sal) + 16px);
+    /* Room under the last card for the floating tab bar */
+    --tab-room: calc(max(var(--cut-y, 0px), var(--sab)) + var(--slot) + 2 * var(--bar-gap) + 30px);
+    z-index: 8;
+}
+
+.app.view-home #home,
+.app.view-secrets #view-secrets,
+.app.view-files #view-files {
+    display: flex;
+}
+
+/*
+ * Moving between views: the new one's content rises into place. Only the
+ * content moves, never a pane with a backdrop-filter (Safari drops the frost
+ * while its parent fades), and never the Mac's picture or the shell.
+ */
+.app.view-home .home-scroll,
+.app.view-secrets #view-secrets > *,
+.app.view-files #view-files > * {
+    animation: rise 0.42s var(--ease) both;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+.app.view-home .screen,
+.app.view-home .deck,
+.app.view-secrets .screen,
+.app.view-secrets .deck,
+.app.view-files .screen,
+.app.view-files .deck {
+    visibility: hidden;
+}
+
+/* The tab bar floats over Home and the tools that cover the whole app */
+.tabbar {
+    position: absolute;
+    /* Centred on the views' column, not on the window (--cut-x) */
+    left: calc((100% - var(--cut-x, 0px)) / 2);
+    bottom: calc(max(var(--cut-y, 0px), var(--sab)) + 10px);
+    display: none;
+    /* Six slots' worth on the narrowest phones still leaves a margin */
+    max-width: calc(100% - var(--cut-x, 0px) - 24px);
+    transform: translateX(-50%);
+    z-index: 12;
+}
+
+.app.view-home .tabbar,
+.app.view-files .tabbar,
+.app.view-secrets .tabbar {
+    display: flex;
+}
+
+/* Typing in a field: the iOS keyboard is up, the bar would float on it */
+.app.view-typing .tabbar,
+.app.unpaired .tabbar,
+.app.gated .tabbar {
+    display: none;
+}
+
+/* Home: the Mac live on top, the sheet from the fold down */
+.home {
+    --overlap: var(--radius-sheet);
+}
+
+.home-mac {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    /* The Mac's own shape within limits (--home-h, app.js). Runs on under the
+       sheet's rounded top, so the glass has the Mac to frost */
+    height: calc(var(--home-h, 50%) + var(--overlap));
+    display: block;
+    overflow: hidden;
+    border-radius: 0 0 var(--radius-sheet) var(--radius-sheet);
+    background: var(--glass-thin);
+}
+
+.home-live {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.4s ease-in-out;
+}
+
+.home-mac.live .home-live {
+    opacity: 1;
+}
+
+.home-idle {
+    position: absolute;
+    inset: 0 0 var(--overlap);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding-top: var(--sat);
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--ink-2);
+    transition: opacity 0.4s ease-in-out;
+}
+
+.home-idle .logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    animation: pulse 1.8s ease-in-out infinite;
+}
+
+.home-mac.live .home-idle {
+    opacity: 0;
+}
+
+/* The whole picture is the button; this says so. At the picture's visible
+   corner: the rest of it runs on under the sheet (--overlap) */
+.home-open {
+    position: absolute;
+    right: var(--pad-right);
+    bottom: calc(var(--overlap) + 12px);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 15px 9px 12px;
+    border-radius: 999px;
+    background: var(--glass-thick);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--edge), var(--lift);
+    font-size: 0.85em;
+    font-weight: 650;
+    color: var(--ink);
+    transition: transform 0.25s var(--spring), background 0.2s var(--ease);
+}
+
+.home-open svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.2;
+}
+
+.home-mac:active .home-live {
+    filter: brightness(0.9);
+}
+
+.home-mac:active .home-open {
+    transform: scale(var(--press));
+    background: var(--lemon);
+    color: var(--lemon-ink);
+}
+
+.home-head {
+    position: absolute;
+    top: calc(var(--sat) + 10px);
+    left: var(--pad-left);
+    right: var(--pad-right);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mac-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-right: auto;
+    padding: 6px 14px 6px 6px;
+    border-radius: 999px;
+    background: var(--glass-thick);
+    font-size: 0.9em;
+    font-weight: 650;
+}
+
+.mac-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home-head .round-btn {
+    background: var(--glass-thick);
+}
+
+/* Can the phone reach the Mac at all (not: is the screen connected) */
+.reach {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warn);
+    box-shadow: 0 0 0 3px rgba(224, 168, 0, 0.25);
+}
+
+.reach[data-state='ok'] {
+    background: var(--ok);
+    box-shadow: 0 0 0 3px rgba(47, 179, 110, 0.25);
+}
+
+.reach[data-state='down'] {
+    background: var(--bad);
+    box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.25);
+}
+
+.home-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--home-h, 50%);
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    /* A little denser along the top, where the sheet lies over the Mac */
+    background: linear-gradient(rgba(255, 255, 255, 0.4), var(--glass-thin) 72px);
+    -webkit-backdrop-filter: var(--blur-heavy);
+    backdrop-filter: var(--blur-heavy);
+    box-shadow: var(--edge), 0 -1px 2px rgba(10, 40, 60, 0.08), 0 -16px 40px rgba(10, 40, 60, 0.2);
+    transition: top var(--slide) var(--ease);
+}
+
+/* Pulled up (homesheet.js): the sheet takes the phone, up to the Mac's name */
+.home.sheet-up .home-sheet {
+    top: var(--home-up, 96px);
+}
+
+/* Under the finger: no easing behind it */
+.home-sheet.dragging {
+    transition: none;
+}
+
+/* The handle's bar is small; what takes the finger is the whole strip around it */
+.grab-zone {
+    flex: none;
+    padding: 6px 0 8px;
+    touch-action: none;
+    cursor: grab;
+}
+
+.grab-zone .grab {
+    display: block;
+    margin: 2px auto 0;
+}
+
+.grab {
+    flex: none;
+    width: 36px;
+    height: 5px;
+    margin: 8px auto 4px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0.5px 1px rgba(10, 40, 60, 0.15);
+}
+
+.home-scroll {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+    padding: var(--s3) var(--pad-right) var(--tab-room) var(--pad-left);
+}
+
+/* No Mac to ask and nothing loaded yet: the notice alone, not placeholders that never fill */
+.home.is-down:not(.is-loaded) .home-scroll > .section {
+    display: none;
+}
+
+/* With no sessions, the invitation's own button is the way in */
+.section.is-empty .section-head .link {
+    display: none;
+}
+
+/* Something on the Mac needs attention: a warning mark and a few words */
+.health-mark {
+    border-radius: 50%;
+    background: var(--warn);
+    box-shadow: 0 2px 8px rgba(224, 168, 0, 0.4);
+    color: var(--lemon-ink);
+}
+
+.health-mark svg {
+    stroke-width: 2.4;
+}
+
+/* A session: what it is, whether it runs, and the last thing it printed */
+.session.stopped {
+    background: var(--glass);
+}
+
+.agent {
+    color: #fff;
+}
+
+/* A logo is a filled shape, unlike the app's own line icons */
+.agent svg {
+    width: 58%;
+    height: 58%;
+    fill: currentColor;
+    stroke: none;
+}
+
+.agent.claude {
+    background: #f3ede3;
+    color: #d97757;
+}
+
+.agent.codex {
+    background: #000;
+}
+
+.agent.shell {
+    background: #3f7388;
+}
+
+.agent.shell svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+}
+
+.lead-text > b:has(.state-dot) {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.lead-text > b > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.state-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 2.5px rgba(31, 157, 92, 0.2);
+}
+
+.session.quiet .state-dot {
+    background: var(--ink-faint);
+    box-shadow: none;
+}
+
+.show-all {
+    align-self: center;
+}
+
+.session-age {
+    flex: none;
+    align-self: flex-start;
+    margin-top: 3px;
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+}
+
+/* Home in landscape: the Mac on the left, as wide as its shape asks within limits (--home-w, app.js), the sheet on the right */
+.app.is-landscape .home-mac {
+    right: auto;
+    bottom: 0;
+    width: calc(var(--home-w, 50%) + var(--overlap));
+    height: auto;
+    border-radius: 0 var(--radius-sheet) var(--radius-sheet) 0;
+}
+
+.app.is-landscape .home-idle {
+    inset: 0 var(--overlap) 0 0;
+    padding-top: 0;
+}
+
+.app.is-landscape .home-open {
+    right: calc(var(--overlap) + 12px);
+    bottom: calc(var(--sab) + 12px);
+}
+
+.app.is-landscape .home-head {
+    right: calc(100% - var(--home-w, 50%) + 12px);
+}
+
+.app.is-landscape .home-sheet {
+    left: var(--home-w, 50%);
+    top: 0;
+    border-radius: var(--radius-sheet) 0 0 var(--radius-sheet);
+}
+
+.app.is-landscape .home-scroll {
+    padding-top: var(--pad-top);
+}
+
+.app.is-landscape .grab-zone {
+    display: none;
+}
+
+/* Centred on the sheet, which ends where the column does */
+.app.is-landscape.view-home .tabbar {
+    left: calc((var(--home-w, 50%) + 100% - var(--cut-x, 0px)) / 2);
+}
+
+/* Files and Secrets: a large title over the sky, cards below */
+.tool-view {
+    padding: var(--pad-top) var(--pad-right) 0 var(--pad-left);
+    gap: var(--s3);
+}
+
+
+.view-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(100%, 640px);
+    min-height: 52px;
+    margin: 0 auto;
+}
+
+.view-head h1 {
+    flex: 1;
+    margin: 0;
+    font: 700 2em/1.1 var(--font-display);
+    letter-spacing: -0.035em;
+}
+
+.view-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    width: min(100%, 640px);
+    margin: 0 auto;
+    /* Room at the top for a card's shadow, which the scroller would clip */
+    padding: var(--s1) 0 var(--tab-room);
+}
+
+/* A field on the page is being typed in. The page keeps its height, as a sheet does: one that
+   ended at the top of the iOS keyboard was resized with every step of the keyboard's animation
+   and again from one field to the next (the password keyboard is taller), and everything on it
+   jumped. Only the room under its content grows, so every field can scroll clear of the keys */
+.app.view-typing .view-body {
+    padding-bottom: calc(var(--apph, 100vh) - var(--vvh, 100vh) + var(--pad-bottom));
+    scroll-padding-bottom: calc(var(--apph, 100vh) - var(--vvh, 100vh) + var(--s4));
+}
+
+.file-row .round-btn {
+    margin-left: calc(var(--s1) * -1);
+}
+
+/* A form on a card: title and what it does, fields, one action across the bottom */
+.form-card {
+    gap: var(--s4);
+    padding: var(--s4);
+}
+
+.form-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+}
+
+/* On its way to the Mac: the row, and a bar under it that fills */
+.file-row.sending {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+}
+
+.progress {
+    display: block;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(12, 26, 34, 0.1);
+    overflow: hidden;
+}
+
+.progress i {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--lemon);
+    transition: width 0.2s ease-in-out;
+}
+
+.file-row.failed .lead-text > span {
+    color: var(--bad-ink);
+}
+
+.file-row.failed .progress i {
+    background: var(--bad-ink);
+}
+
+/* Not fetched yet */
+.file-row.fresh .lead-icon {
+    background: var(--lemon);
+    box-shadow: var(--lemon-halo);
+    color: var(--lemon-ink);
+}
+
+.file-picker {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---------- Terminal: takes the Mac's place on top, deep glass so the colours read ---------- */
+
+/* Not ".terminal": xterm.js puts that class on its own element */
+.term-pane {
+    position: absolute;
+    inset: 0;
+    display: none;
+    padding: calc(var(--sat) + 8px) 8px 10px 12px;
+    background: var(--night);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    color: var(--night-text);
+    z-index: 4;
+}
+
+.app.term-on .term-pane {
+    display: block;
+}
+
+/* At rest the keyboard button floats at the bottom left, right where a prompt would be: the shell ends above it */
+.app.term-on:not(.laptop):not(.kb-open) .term-pane {
+    padding-bottom: calc(var(--fab-bottom) + var(--fab) + 8px);
+}
+
+.term-host {
+    width: 100%;
+    height: 100%;
+}
+
+/* xterm paints its own background; ours is the glass behind it */
+.term-host .xterm-viewport {
+    background-color: transparent !important;
+}
+
+.term-note {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    background: var(--night);
+    z-index: 5;
+}
+
+.term-note p {
+    margin: 0;
+    max-width: 280px;
+    font-size: 0.92em;
+    line-height: 1.4;
+    color: var(--night-text);
+}
+
+.term-note.no-restart .cta {
+    display: none;
+}
+
+/* ---------- Pairing (a phone the Mac does not know yet) ---------- */
+
+/* Nothing of the app shows behind the pairing sheet, only the sky */
+.app.unpaired .screen,
+.app.unpaired .deck,
+.app.unpaired .view,
+.app.gated .screen,
+.app.gated .deck,
+.app.gated .view {
+    visibility: hidden;
+}
+
+/* ---------- Add to Home Screen (a phone that opened Lemon in a browser tab) ---------- */
+
+/* One page for every device: a line shows only on the devices its data-for names */
+.gate[data-device='ios-safari'] [data-for]:not([data-for~='ios-safari']),
+.gate[data-device='ios-browser'] [data-for]:not([data-for~='ios-browser']),
+.gate[data-device='ios-inapp'] [data-for]:not([data-for~='ios-inapp']),
+.gate[data-device='android'] [data-for]:not([data-for~='android']) {
+    display: none;
+}
+
+.gate h1,
+.gate .sub {
+    text-wrap: balance;
+}
+
+/* Hidden lines do not count, so every device's steps run 1, 2, 3 */
+.gate .steps {
+    counter-reset: step;
+}
+
+.gate .steps li {
+    counter-increment: step;
+}
+
+.gate .step-num::before {
+    content: counter(step);
+}
+
+/* A browser's own button, drawn as it looks there so it can be matched by eye */
+.browser-glyph {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    margin: -5px 1px;
+    padding: 3px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.8);
+    color: var(--ink);
+    stroke-width: 2;
+    vertical-align: middle;
+}
+
+.gate-link {
+    margin: 0;
+    font-size: 0.75em;
+    line-height: 1.45;
+    color: var(--ink-2);
+    word-break: break-all;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+/* ---------- The intro (intro.js): shown once, the first time the app is let in ---------- */
+
+/*
+ * A page of the phone's own setup: the sky, one question, its answers as
+ * glass cards, one lemon button at the bottom. It covers the whole window
+ * (the sky runs on under iOS's status panel) and keeps everything that can
+ * be tapped inside the page (--cut-x, --cut-y).
+ */
+.intro {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: calc(var(--sat) + var(--s2)) calc(var(--cut-x, 0px) + var(--sar)) 0 var(--sal);
+    background: var(--sky-2);
+    background-image: var(--sky);
+    opacity: 0;
+    transition: opacity 0.4s var(--ease), transform 0.45s var(--ease);
+    /* Over every sheet, under a toast */
+    z-index: 25;
+}
+
+.intro.open {
+    opacity: 1;
+}
+
+/* Done: it lifts away and Home is there */
+.intro.closing {
+    transform: scale(1.04);
+    pointer-events: none;
+}
+
+.intro-bar {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    height: 44px;
+    padding: 0 var(--s4);
+}
+
+.intro-back {
+    justify-self: start;
+    width: 40px;
+    height: 40px;
+    background: var(--glass-thick);
+}
+
+.intro-back svg {
+    transform: rotate(180deg);
+    stroke-width: 2.2;
+}
+
+.intro-skip {
+    justify-self: end;
+    min-height: 44px;
+    color: var(--ink-3);
+}
+
+/* Not on this step, but its place is kept: the bar never shifts */
+.intro .gone {
+    visibility: hidden;
+}
+
+/* Where you are, quietly: the step showing is the long dot */
+.intro-dots {
+    display: flex;
+    gap: 6px;
+}
+
+.intro-dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(12, 26, 34, 0.2);
+    transition: width 0.45s var(--spring), background 0.3s var(--ease);
+}
+
+.intro-dots i.on {
+    width: 20px;
+    background: var(--ink-2);
+}
+
+.intro-pages {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
+/* Every step lies in the same place; the ones passed wait to the left, the ones to come to the right */
+.intro-page {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: opacity 0.3s var(--ease), transform 0.55s var(--ease), visibility 0s;
+}
+
+.intro-page[data-at='before'],
+.intro-page[data-at='after'] {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-48px);
+    transition: opacity 0.25s var(--ease), transform 0.55s var(--ease), visibility 0s 0.55s;
+}
+
+.intro-page[data-at='after'] {
+    transform: translateX(48px);
+}
+
+.intro-scroll {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--s3) var(--s5) var(--s4);
+}
+
+/* In the middle when there is room, from the top (and scrolling) when there is not */
+.intro-content {
+    width: min(var(--intro-column), 100%);
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+}
+
+.intro-title {
+    margin: 0;
+    font: 700 1.95em/1.1 var(--font-display);
+    letter-spacing: -0.032em;
+    text-align: center;
+    text-wrap: balance;
+    outline: none;
+}
+
+.intro-sub {
+    margin: calc(var(--s3) * -1) 0 0;
+    font-size: 1.04em;
+    line-height: 1.4;
+    color: var(--ink-2);
+    text-align: center;
+    text-wrap: balance;
+}
+
+.intro-foot {
+    flex: none;
+    width: min(calc(var(--intro-column) + 2 * var(--s5)), 100%);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    padding: var(--s2) var(--s5) calc(max(var(--cut-y, 0px), var(--sab)) + var(--s4));
+}
+
+.intro-foot .link {
+    align-self: center;
+    min-height: 44px;
+    padding: 0 var(--s4);
+}
+
+/* The one calm line when something did not work */
+.intro-note {
+    margin: 0 0 var(--s2);
+    font-size: 0.9em;
+    line-height: 1.4;
+    color: var(--ink-2);
+    text-align: center;
+    text-wrap: balance;
+    animation: rise 0.42s var(--ease) both;
+}
+
+/* Typing the session's name: the actions ride on top of the iOS keyboard */
+.app.view-typing .intro-page {
+    padding-bottom: calc(var(--apph, 100vh) - var(--vvh, 100vh));
+}
+
+/* Welcome: the Mac, live, in its own shape, with its name on it as on Home */
+.intro-mac {
+    position: relative;
+    width: 100%;
+    aspect-ratio: var(--mac-shape);
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--glass);
+    box-shadow: var(--edge), var(--lift);
+}
+
+.intro-live {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.5s ease-in-out;
+}
+
+.intro.live .intro-live {
+    opacity: 1;
+}
+
+.intro-idle {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s3);
+    padding: 48px var(--s5) var(--s4);
+    font-size: 0.88em;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink-2);
+    text-align: center;
+    text-wrap: balance;
+    transition: opacity 0.4s ease-in-out;
+}
+
+.intro-idle .logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    animation: pulse 1.8s ease-in-out infinite;
+}
+
+/* Nothing more is coming: the logo stops promising it */
+.intro-idle.settled .logo {
+    animation: none;
+}
+
+.intro.live .intro-idle {
+    opacity: 0;
+}
+
+.intro-mac .mac-pill {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    max-width: calc(100% - 20px);
+}
+
+/* A question's answers: glass cards, the picked one bright with a lemon tick */
+.intro-choices {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+}
+
+.intro-choices.pictures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s3);
+}
+
+.intro-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 66px;
+    padding: var(--s3);
+    border-radius: var(--radius-card);
+    background: var(--glass);
+    box-shadow: var(--edge), var(--lift-soft);
+    color: var(--ink);
+    text-align: left;
+    transition: transform 0.25s var(--spring), background 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.intro-choice:active {
+    transform: scale(var(--press));
+}
+
+.intro-choice[aria-checked='true'] {
+    background: var(--glass-solid);
+    box-shadow: inset 0 0 0 2px var(--lemon), var(--edge), var(--lemon-glow);
+}
+
+.pictures .intro-choice {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s2);
+    padding: var(--s3) var(--s3) var(--s4);
+}
+
+.intro-choice-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.intro-choice-text > b {
+    font-size: 0.99em;
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+.intro-choice-text > span {
+    font-size: 0.84em;
+    line-height: 1.35;
+    color: var(--ink-3);
+}
+
+.pictures .intro-choice-text {
+    gap: 6px;
+}
+
+.intro-check {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px rgba(12, 26, 34, 0.26);
+    color: transparent;
+    transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.4s var(--spring);
+}
+
+.intro-check svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.8;
+}
+
+.intro-choice[aria-checked='true'] .intro-check {
+    background: var(--lemon);
+    box-shadow: var(--lemon-glow);
+    color: var(--lemon-ink);
+    transform: scale(1.08);
+}
+
+.pictures .intro-check {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+/* The pictures of this phone with the Mac on it (introart.js) */
+.intro-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    stroke: none;
+}
+
+.art-phone {
+    fill: var(--ink);
+}
+
+.art-wall {
+    fill: var(--art-wall);
+}
+
+.art-menu {
+    fill: var(--art-menu);
+}
+
+.art-window {
+    fill: var(--art-window);
+}
+
+.art-window.back {
+    fill: var(--art-window-back);
+}
+
+.art-dock {
+    fill: var(--art-dock);
+}
+
+/* The Mac beyond the phone's edges: there, out of sight */
+.art-beyond {
+    opacity: 0.26;
+}
+
+.art-chip {
+    fill: var(--glass-solid);
+}
+
+.art-arrow {
+    stroke: var(--ink-2);
+    stroke-width: 1.5;
+}
+
+/* Notifications: the banner as it will arrive */
+.intro-banner {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    margin: var(--s3) 0;
+    padding: 14px;
+    border-radius: 24px;
+    background: var(--glass-thick);
+    box-shadow: var(--edge), var(--lift);
+}
+
+.intro-banner-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(10, 40, 60, 0.22);
+}
+
+.intro-banner .lead-text > b {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.intro-banner small {
+    font-size: 0.84em;
+    font-weight: 500;
+    color: var(--ink-faint);
+}
+
+.intro-banner .lead-text > span {
+    font-size: 0.93em;
+    color: var(--ink);
+    white-space: normal;
+}
+
+.intro-page[data-at='on'] .intro-banner {
+    animation: intro-drop 0.75s var(--spring) 0.2s both;
+}
+
+@keyframes intro-drop {
+    from {
+        opacity: 0;
+        transform: translateY(-32px) scale(0.94);
+    }
+}
+
+.intro-offer {
+    animation: rise 0.42s var(--ease) both;
+}
+
+/*
+ * The tour's picture: the lower edge of the Screen as it really is, the two
+ * floating buttons on the Mac, then Home's sheet coming up over it. The
+ * buttons, the menu and the card are the app's own (.fab, .dock, .card);
+ * only where they sit is said here.
+ */
+.intro-stage {
+    position: relative;
+    height: 212px;
+    overflow: hidden;
+    border-radius: var(--radius-sheet);
+    background: var(--art-wall);
+    box-shadow: var(--lift);
+    --fab-bottom: 12px;
+}
+
+/* A drawn desktop until the Mac's own picture is there, then that */
+.intro-stage .intro-art,
+.intro-stage .intro-live {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+}
+
+/* .app and [data-beat] in these: the app dims and hides its real buttons by state, which must not reach the picture */
+.app .intro-stage[data-beat] .fab {
+    display: grid;
+    opacity: 0.45;
+    transition: opacity 0.4s var(--ease);
+}
+
+.app.no-touch .intro-stage[data-beat] .fab-kb {
+    display: none;
+}
+
+.intro-stage .fab-more {
+    right: var(--fab-gap);
+}
+
+.app .intro-stage[data-beat] .dock {
+    display: flex;
+    right: calc(var(--fab-gap) - var(--bar-gap));
+    /* Three slots that fit the picture's height */
+    --slot: 38px;
+}
+
+.app .intro-stage[data-beat='keyboard'] .fab-kb,
+.app .intro-stage[data-beat='more'] .fab-more {
+    opacity: 1;
+    animation: intro-spot 1.65s ease-in-out infinite;
+}
+
+.intro-stage[data-beat='more'] .dock {
+    opacity: 1;
+    transform: none;
+}
+
+@keyframes intro-spot {
+    50% {
+        box-shadow: var(--edge), var(--lift), 0 0 0 7px rgba(255, 224, 74, 0.6);
+    }
+}
+
+.intro-stage-home {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 68%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    padding: 0 var(--s4);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.24) 72px), var(--sky-3);
+    box-shadow: var(--edge), 0 -16px 40px rgba(10, 40, 60, 0.2);
+    transform: translateY(104%);
+    transition: transform 0.65s var(--ease);
+    z-index: 8;
+}
+
+.intro-stage[data-beat='waiting'] .intro-stage-home {
+    transform: none;
+}
+
+.intro-stage-home .grab {
+    margin-bottom: 0;
+}
+
+.intro-beats {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: calc(var(--s2) * -1);
+}
+
+/* The three lines of the tour: the one being shown is lit */
+.intro-beat {
+    min-height: 56px;
+    padding: 6px var(--s2);
+    border-radius: var(--radius-field);
+    text-align: left;
+    opacity: 0.62;
+    transition: opacity 0.4s var(--ease), background 0.4s var(--ease);
+}
+
+.intro-beat .lead-icon {
+    transition: background 0.4s var(--ease), color 0.4s var(--ease);
+}
+
+.intro-beat .lead-text > span {
+    line-height: 1.3;
+    white-space: normal;
+}
+
+.intro-beat.on {
+    background: var(--glass);
+    opacity: 1;
+}
+
+.intro-beat.on .lead-icon {
+    background: var(--lemon);
+    color: var(--lemon-ink);
+}
+
+/* A desktop browser: Back and Skip stay near the column instead of at the far edges of a wide window */
+@media only screen and (min-width: 1100px) {
+    .intro-bar {
+        align-self: center;
+        width: 760px;
+    }
+}
+
+/* Room to breathe on a tablet, an unfolded phone or a desktop: a wider column, everything a size up */
+/* Classes from the settled pose (layout.js), not media queries: those follow every size iOS reports mid-turn */
+.app.is-tall .intro {
+    --intro-column: 480px;
+    font-size: 17px;
+}
+
+.app.is-tall .intro-title {
+    font-size: 2.3em;
+}
+
+.app.is-tall .intro-stage {
+    height: 248px;
+}
+
+/* A short window (a phone on its side, a folded cover): everything a little closer */
+.app.is-short .intro-content {
+    gap: var(--s4);
+}
+
+.app.is-short .intro-title {
+    font-size: 1.7em;
+}
+
+.app.is-short .intro-sub {
+    margin-top: calc(var(--s2) * -1);
+}
+
+@media only screen and (max-width: 360px) {
+    .seg button {
+        padding: 0 8px;
+    }
+}
+
+/* ---------- The veil: one calm change instead of a shuffle (veil.js) ---------- */
+
+/* The real window, whatever the app underneath is laid out for (--veil-w / --veil-h, veil.js).
+   Coming, it is there at once; going, it fades and eases outwards, and the new layout is under it */
+.veil {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: var(--veil-w, 100%);
+    height: var(--veil-h, 100%);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s4);
+    overflow: hidden;
+    background: var(--sky-2);
+    background-image: var(--sky);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    touch-action: none;
+    transform: scale(1.04);
+    transition: opacity 0.26s var(--ease), transform 0.26s var(--ease), visibility 0s linear 0.26s;
+}
+
+.veil.show {
+    opacity: 1;
+    visibility: visible;
+    /* Nothing under it can be tapped while it moves */
+    pointer-events: auto;
+    transform: none;
+    transition: opacity 0.1s linear;
+}
+
+.veil.night {
+    background: var(--night-solid);
+}
+
+/* The Mac's last picture: soft and a little darker, so it reads as waiting and not as broken.
+   Larger than the veil, or the blur would fade to nothing along the edges */
+.veil-frame {
+    display: none;
+    position: absolute;
+    left: -8%;
+    top: -8%;
+    width: 116%;
+    height: 116%;
+    object-fit: cover;
+    filter: blur(16px) brightness(0.8) saturate(1.1);
+}
+
+.veil.has-frame .veil-frame {
+    display: block;
+}
+
+/* Only the Mac is changing: its last picture as it was, whole, the mark small along the bottom */
+.veil.sharp {
+    justify-content: flex-end;
+    padding-bottom: calc(max(var(--cut-y, 0px), var(--sab)) + var(--s5));
+    background: var(--night-solid);
+}
+
+.veil.sharp .veil-frame {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: none;
+}
+
+.veil-mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--edge), var(--lift-soft);
+}
+
+.veil-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--lemon);
+    box-shadow: var(--lemon-halo);
+    animation: veil-breathe 1.2s ease-in-out infinite;
+}
+
+@keyframes veil-breathe {
+    50% {
+        transform: scale(0.6);
+        opacity: 0.6;
+    }
+}
+
+/* Only said when it takes a while (veil.js) */
+.veil-text {
+    position: relative;
+    background: var(--glass-thick);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--edge), var(--lift-soft);
+    opacity: 0;
+    transition: opacity 0.3s var(--ease);
+}
+
+.veil.slow .veil-text {
+    opacity: 1;
+}
+
+/* Under the veil the app takes its new layout in one step: nothing slides where nobody can see it,
+   and the Mac's picture has one size before and one after */
+.app.settling,
+.app.settling * {
+    transition: none !important;
+}
+
+/* ---------- Less motion, when the phone asks for it ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    /* The tour does not play by itself then (intro.js): all three lines read at full strength */
+    .intro-beat {
+        opacity: 1;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

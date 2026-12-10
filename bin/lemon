@@ -1,0 +1,1127 @@
+#!/usr/bin/env python3
+"""
+lemon: your Mac's side of Lemon, from a shell on the Mac.
+
+  lemon doctor [--fix] [--wait SEC] [--only ID]   is Lemon working? --fix repairs what it can
+  lemon doctor --pointer [SEC]                    is the Mac's real cursor under the phone's pointer? Move it on the phone and watch
+  lemon update | version | uninstall [--purge]
+  lemon pair [--host HOST] [--no-cert]
+  lemon devices | devices rename ID NAME | unpair ID
+  lemon secret ask NAME [--into FILE] [--note TEXT] [--timeout SEC]
+  lemon file send PATH [--note TEXT] [--no-wait]
+  lemon file ask [--into DIR] [--note TEXT] [--timeout SEC]
+  lemon session new NAME (--claude | --codex | -- CMD...) [--cwd DIR]
+  lemon session list | stop NAME | reopen NAME | rm NAME | restore
+  lemon session adopt TMUX_SESSION [--name NAME] [--kind KIND]
+  lemon command add NAME "TEXT" [--insert] | list | rm NAME
+  lemon health | status | url [--qr] | requests
+  lemon config trust-network [on|off]
+  lemon display match [on|off|status]
+  lemon cert [renew [--new-ca]]
+
+A secret typed on the phone goes straight into a file. This command prints
+where it went and how long it is, never the value.
+
+Exit codes: 0 done, 1 error, 2 bad usage, 3 declined on the phone,
+4 timed out, 5 the Lemon server is not running.
+"""
+import argparse
+import html
+import http.client
+import http.server
+import json
+import os
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+
+# The CLI is installed as a symlink; its real home sits next to server/
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'server'))
+
+import auth  # noqa: E402
+import display  # noqa: E402
+import doctor  # noqa: E402
+import pointercheck  # noqa: E402
+import qr  # noqa: E402
+import sessions  # noqa: E402
+import store  # noqa: E402
+import tailnet  # noqa: E402
+import tls  # noqa: E402
+import usercommands  # noqa: E402
+from common import (  # noqa: E402
+    APP_DIR, CLI_TOKEN_HEADER, DEFAULT_SETUP_PORT, DEFAULT_TIMEOUT_S, INBOX_DIR, LISTEN_HOST, LONG_POLL_S,
+    MAX_FILE_BYTES, MB, NAME_PATTERN, SECRETS_DIR, SERVER_DIR, SOURCE_FILE, STATE_DIR, URL_FILE, ensure_private_dir,
+    listen_port, load_cli_token, network_listen, network_mode, read_first_line, run, secret_file_bytes,
+    unique_path, version, write_private,
+)
+
+EXIT_OK = 0
+EXIT_ERROR = 1
+EXIT_DECLINED = 3
+EXIT_TIMEOUT = 4
+EXIT_UNREACHABLE = 5
+EXIT_INTERRUPTED = 130
+
+BRAND_PREFIX = '🍋 '
+# Slack on top of the server's long-poll before the connection counts as dead
+HTTP_SLACK_S = 10
+FORMAT_AUTO = 'auto'
+FORMAT_ENV = 'env'
+FORMAT_RAW = 'raw'
+ENV_FILE_PATTERN = re.compile(r'^(\.env(\..+)?|.+\.env)$')
+# Values made only of these need no quotes in a .env file
+ENV_BARE_PATTERN = re.compile(r'^[A-Za-z0-9_@%+=:,./-]*$')
+PAIR_POLL_S = 1
+DOCTOR_POLL_S = 2
+# How long `lemon doctor --fix --wait` gives a person at System Settings by default
+DEFAULT_HUMAN_WAIT_S = 10 * 60
+# The server needs a moment to come back after a restart
+SERVER_RESTART_WAIT_S = 15
+MARKS = {True: '✓', False: '✗', None: '–'}
+INSTALL_SCRIPT = 'install.sh'
+UNINSTALL_SCRIPT = os.path.join(APP_DIR, 'uninstall.sh')
+SETUP_PAGE = os.path.join(SERVER_DIR, 'setup.html')
+PROFILE_PATH = '/lemon.mobileconfig'
+# The app icon, shown on the certificate page
+LOGO_FILE = os.path.join(os.path.dirname(SERVER_DIR), 'web', 'icons', 'icon-180.png')
+LOGO_PATH = '/logo.png'
+TRUST_WARNING = """\
+WARNING: every device that can reach this Mac on the network now counts as
+you: it gets your screen, a shell, your files and secrets without pairing.
+Only do this on a network where you trust every single device. Turn it off
+with:  lemon config trust-network off"""
+
+
+class CliError(Exception):
+    """A failure with the message to show and the exit code to use."""
+
+    def __init__(self, message, code=EXIT_ERROR):
+        super().__init__(message)
+        self.code = code
+
+
+class Server:
+    """The local Lemon server, spoken to with the CLI token."""
+
+    def __init__(self):
+        self.port = listen_port()
+        self.token = load_cli_token(should_create=True)
+
+    def call(self, method, path, body=None, headers=None, timeout_s=HTTP_SLACK_S):
+        """One request; returns the decoded JSON reply."""
+        conn = http.client.HTTPConnection(LISTEN_HOST, self.port, timeout=timeout_s)
+        try:
+            conn.request(method, path, body=body, headers={CLI_TOKEN_HEADER: self.token, **(headers or {})})
+            res = conn.getresponse()
+            raw = res.read()
+        except (ConnectionError, TimeoutError, OSError) as err:
+            raise CliError(f'cannot reach the Lemon server on port {self.port} ({err}). Is it installed and running?', EXIT_UNREACHABLE) from err
+        finally:
+            conn.close()
+        try:
+            data = json.loads(raw)
+        except ValueError as err:
+            raise CliError(f'unexpected reply from the server (HTTP {res.status})') from err
+        if res.status != 200:
+            raise CliError(f"the server refused: {data.get('error', res.status)}")
+        return data
+
+    def post_json(self, path, data):
+        return self.call('POST', path, json.dumps(data).encode(), {'Content-Type': 'application/json'})
+
+    def wait(self, path, timeout_s):
+        """Long-poll path until its status leaves 'pending' or the time runs out."""
+        deadline = time.monotonic() + timeout_s
+        while True:
+            reply = self.call('GET', f'{path}?wait=1', timeout_s=LONG_POLL_S + HTTP_SLACK_S)
+            if reply['status'] != store.STATUS_PENDING:
+                return reply
+            if time.monotonic() >= deadline:
+                raise CliError('timed out waiting for the phone', EXIT_TIMEOUT)
+
+
+class Output:
+    """Human lines on a terminal, or one JSON object with --json."""
+
+    def __init__(self, is_json):
+        self.is_json = is_json
+
+    def done(self, headline, **fields):
+        if self.is_json:
+            print(json.dumps(fields))
+            return
+        print((BRAND_PREFIX if sys.stdout.isatty() else '') + headline)
+
+    def progress(self, text):
+        # Progress goes to stderr so stdout stays clean for scripts
+        if not self.is_json:
+            print(text, file=sys.stderr)
+
+
+def tilde(path):
+    """A path as the user would write it, for display on the phone."""
+    home = os.path.expanduser('~')
+    return '~' + path[len(home):] if path == home or path.startswith(home + os.sep) else path
+
+
+def resolve_target(raw, should_be_dir):
+    """
+    Absolute form of an --into path the local user chose. The target itself
+    must not be a symlink: the value should land exactly where it was pointed.
+    """
+    path = os.path.abspath(os.path.expanduser(raw))
+    if os.path.islink(path):
+        raise CliError(f'{raw} is a symlink; point --into at the real location')
+    if should_be_dir:
+        if not os.path.isdir(path):
+            raise CliError(f'{raw} is not a folder')
+    elif os.path.lexists(path) and not os.path.isfile(path):
+        raise CliError(f'{raw} exists and is not a regular file')
+    elif not os.path.isdir(os.path.dirname(path)):
+        raise CliError(f'the folder for {raw} does not exist')
+    return path
+
+
+def env_line(name, value):
+    """NAME=value for a .env file, quoted only when it has to be."""
+    if ENV_BARE_PATTERN.match(value):
+        return f'{name}={value}'
+    if "'" not in value and '\n' not in value:
+        return f"{name}='{value}'"
+    escaped = value.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$').replace('`', '\\`').replace('\n', '\\n')
+    return f'{name}="{escaped}"'
+
+
+def merge_env(existing, name, value):
+    """Replace NAME's line in .env text (keeping any `export`), or append it."""
+    pattern = re.compile(rf'^(\s*(?:export\s+)?){re.escape(name)}\s*=.*$', re.MULTILINE)
+    line = env_line(name, value)
+    if pattern.search(existing):
+        # A function, so backslashes in the value are not read as group references
+        return pattern.sub(lambda match: match.group(1) + line, existing, count=1)
+    separator = '' if not existing or existing.endswith('\n') else '\n'
+    return f'{existing}{separator}{line}\n'
+
+
+def deliver_secret(request_id, name, target, is_env):
+    """Move an answered secret from the server's handoff file to where it belongs."""
+    handoff = store.handoff_path(request_id)
+    with open(handoff, 'rb') as f:
+        value = f.read()
+    try:
+        if is_env:
+            existing = ''
+            if os.path.exists(target):
+                with open(target, encoding='utf-8') as f:
+                    existing = f.read()
+            write_private(target, merge_env(existing, name, value.decode('utf-8')).encode())
+        else:
+            write_private(target, secret_file_bytes(value))
+    finally:
+        os.unlink(handoff)
+
+
+def is_env_file(path, file_format):
+    if file_format == FORMAT_AUTO:
+        return bool(ENV_FILE_PATTERN.match(os.path.basename(path)))
+    return file_format == FORMAT_ENV
+
+
+def secret_ask(args, server, out):
+    if not NAME_PATTERN.match(args.name):
+        raise CliError('NAME must be letters, digits and _ (like an environment variable)')
+    if args.into:
+        target = resolve_target(args.into, should_be_dir=False)
+        is_env = is_env_file(target, args.format)
+    else:
+        ensure_private_dir(SECRETS_DIR)
+        target = resolve_target(os.path.join(SECRETS_DIR, args.name), should_be_dir=False)
+        is_env = False
+    request_id = server.post_json('/cli/requests', {
+        'kind': store.KIND_SECRET, 'name': args.name, 'note': args.note, 'dest': tilde(target), 'timeout': args.timeout,
+    })['id']
+    out.progress(f'Waiting for {args.name} from the phone (Lemon: Home or Secrets)...')
+    try:
+        reply = server.wait(f'/cli/requests/{request_id}', args.timeout)
+        if reply['status'] == store.STATUS_DECLINED:
+            raise CliError(f'{args.name} was declined on the phone', EXIT_DECLINED)
+        if reply['status'] != store.STATUS_DONE:
+            raise CliError('the request expired before it was answered', EXIT_TIMEOUT)
+        deliver_secret(request_id, args.name, target, is_env)
+    finally:
+        server.call('DELETE', f'/cli/requests/{request_id}')
+    where = f'{tilde(target)} ({args.name}=...)' if is_env else tilde(target)
+    out.done(f"{args.name} saved to {where}, {reply['length']} characters", name=args.name, path=target, length=reply['length'], format=FORMAT_ENV if is_env else FORMAT_RAW)
+
+
+def file_send(args, server, out):
+    path = os.path.abspath(os.path.expanduser(args.path))
+    if not os.path.isfile(path):
+        raise CliError(f'{args.path} is not a file')
+    size = os.path.getsize(path)
+    if size > MAX_FILE_BYTES:
+        raise CliError(f'{args.path} is larger than {MAX_FILE_BYTES // MB} MB')
+    query = urllib.parse.urlencode({'name': os.path.basename(path), 'note': args.note or ''})
+    with open(path, 'rb') as f:
+        # A file object body is streamed, so big files never sit in memory
+        staged = server.call('POST', f'/cli/files?{query}', f, {'Content-Length': str(size), 'Content-Type': 'application/octet-stream'}, timeout_s=None)
+    if args.no_wait:
+        out.done(f"{staged['name']} is waiting in the app (Lemon: Home or Files)", id=staged['id'], name=staged['name'], size=size, picked_up=False)
+        return
+    out.progress(f"{staged['name']} is waiting in the app (Lemon: Home or Files)...")
+    try:
+        reply = server.wait(f"/cli/files/{staged['id']}", args.timeout)
+    except CliError as err:
+        if err.code == EXIT_TIMEOUT:
+            raise CliError(f"{staged['name']} was not picked up yet; it stays in the app for a day", EXIT_TIMEOUT) from err
+        raise
+    if reply['status'] != store.STATUS_DONE:
+        raise CliError(f"{staged['name']} was dismissed on the phone", EXIT_DECLINED)
+    out.done(f"{staged['name']} was picked up on the phone", id=staged['id'], name=staged['name'], size=size, picked_up=True)
+
+
+def file_ask(args, server, out):
+    folder = resolve_target(args.into, should_be_dir=True) if args.into else INBOX_DIR
+    request_id = server.post_json('/cli/requests', {
+        'kind': store.KIND_FILE, 'note': args.note, 'dest': tilde(folder), 'timeout': args.timeout,
+    })['id']
+    out.progress('Waiting for a file from the phone (Lemon: Home or Files)...')
+    try:
+        reply = server.wait(f'/cli/requests/{request_id}', args.timeout)
+    finally:
+        server.call('DELETE', f'/cli/requests/{request_id}')
+    if reply['status'] == store.STATUS_DECLINED:
+        raise CliError('the file request was declined on the phone', EXIT_DECLINED)
+    if reply['status'] != store.STATUS_DONE:
+        raise CliError('the request expired before it was answered', EXIT_TIMEOUT)
+    saved = reply['path']
+    if os.path.dirname(saved) != folder:
+        # The server only ever writes to the inbox; moving elsewhere is this user's call
+        saved = shutil.move(saved, unique_path(folder, reply.get('name') or os.path.basename(saved)))
+    if out.is_json:
+        out.done('', path=saved, size=reply['size'])
+    else:
+        # The path alone on stdout, so `f=$(lemon file ask)` just works
+        print(saved)
+
+
+def app_url():
+    url = read_first_line(URL_FILE)
+    if not url:
+        raise CliError('no address saved yet; run install.sh')
+    return url
+
+
+def show_url(args, server, out):
+    if out.is_json:
+        out.done('', url=app_url())
+    elif args.qr:
+        show_qr('Scan this with the phone to open Lemon. On a phone it runs from the Home Screen: the page shows how to add it.', app_url())
+    else:
+        print(app_url())
+
+
+def show_status(args, server, out):
+    status = server.call('GET', '/cli/status')
+    status.update({
+        'port': server.port,
+        'url': read_first_line(URL_FILE),
+        'network': network_mode(),
+        'devices': len(auth.list_devices()),
+        'trustNetwork': auth.is_network_trusted(),
+    })
+    if out.is_json:
+        out.done('', **status)
+        return
+    out.done(f"Lemon is running on port {server.port}")
+    print(f"  address        {status['url'] or 'not saved yet (run install.sh)'}")
+    print(f"  network        {status['network']}, {status['devices']} paired device(s){', TRUST-NETWORK ON' if status['trustNetwork'] else ''}")
+    print(f"  waiting        {status['requests']} request(s), {status['files']} file(s)")
+    print(f"  notifications  {'ready' if status['isPushReady'] else 'not installed'}, {status['subscriptions']} phone(s) subscribed")
+    print(f"  terminal       {'ready' if status['hasTerminal'] else 'xterm.js missing (run install.sh)'}")
+    print(f"  sessions       {status['sessions']} (lemon session list), {status['foundAgents']} other agent(s) running on this Mac")
+
+
+def show_requests(args, server, out):
+    inbox = server.call('GET', '/cli/requests')
+    if out.is_json:
+        out.done('', **inbox)
+        return
+    out.done(f"{len(inbox['requests'])} request(s) waiting for the phone, {len(inbox['files'])} file(s) sent")
+    for request in inbox['requests']:
+        what = request['name'] if request['kind'] == store.KIND_SECRET else 'a file'
+        note = f"  ({request['note']})" if request['note'] else ''
+        print(f"  {request['kind']:<7}{what} -> {request['dest']}{note}")
+    for sent in inbox['files']:
+        print(f"  sent   {sent['name']} ({sent['size']} bytes, {'picked up' if sent['picked_up'] else 'not picked up yet'})")
+
+
+def pairing_host(requested):
+    """The name the phone should use for this Mac on Lemon's own HTTPS listener."""
+    names = tls.server_names()
+    if not names:
+        raise CliError('no certificate yet; run install.sh --network local')
+    if not requested:
+        return tls.default_pairing_name()
+    host = requested.lower().rstrip('.')
+    if host not in names:
+        # The listener turns away any other name, and the certificate would not match it
+        raise CliError(f'{requested} is not one of this Mac\'s names ({", ".join(names)}). '
+                       'For a VPN\'s own name, run install.sh again with --host NAME')
+    return host
+
+
+class SetupServer(http.server.ThreadingHTTPServer):
+    """
+    Plain HTTP, alive only while `lemon pair` waits: the page and profile a
+    phone needs before it can trust Lemon's HTTPS. Nothing secret is served.
+    """
+
+    daemon_threads = True
+
+    def __init__(self, address, page, profile, logo):
+        super().__init__(address, SetupHandler)
+        self.page = page
+        self.profile = profile
+        self.logo = logo
+
+
+class SetupHandler(http.server.BaseHTTPRequestHandler):
+    server_version = 'Lemon'
+    sys_version = ''
+
+    def do_GET(self):
+        if self.path == '/':
+            self.reply(self.server.page, 'text/html; charset=utf-8')
+        elif self.path == PROFILE_PATH:
+            self.reply(self.server.profile, tls.PROFILE_MIME)
+        elif self.path == LOGO_PATH and self.server.logo:
+            self.reply(self.server.logo, 'image/png')
+        else:
+            self.send_error(404)
+
+    def reply(self, body, content_type):
+        self.send_response(200)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        # The terminal is busy showing the pairing steps
+        pass
+
+
+def start_setup_server(bind_host, port, host, app_base):
+    with open(SETUP_PAGE, encoding='utf-8') as f:
+        page = f.read()
+    values = {'host': tls.local_host_name() or host, 'fingerprint': tls.ca_fingerprint(), 'app_url': app_base}
+    for key, value in values.items():
+        page = page.replace('{{' + key + '}}', html.escape(value))
+    try:
+        with open(LOGO_FILE, 'rb') as f:
+            logo = f.read()
+    except OSError as err:
+        # Only decoration: the page works without it
+        print(f'{BRAND_PREFIX}no logo for the certificate page ({err.strerror})', file=sys.stderr)
+        logo = b''
+    try:
+        server = SetupServer((bind_host, port), page.encode(), tls.mobileconfig(), logo)
+    except OSError as err:
+        raise CliError(f'cannot open the certificate page on port {port} ({err.strerror}); try --setup-port') from err
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+class QrWindow:
+    """
+    The codes as pictures in a browser window on this Mac (--window): a terminal
+    draws a code out of text, and some fonts and line spacings leave stripes a
+    camera trips over. One private page, rewritten as codes are added (it reloads
+    itself), deleted when the command ends: a pairing link is a key while it lasts.
+    """
+
+    PAGE = os.path.join(STATE_DIR, 'qr.html')
+    RELOAD_S = 2
+
+    def __init__(self):
+        self.codes = []
+
+    def add(self, label, url):
+        self.codes.append((label, url))
+        cards = ''.join(
+            f'<figure><div class="code">{qr.svg(link)}</div><figcaption>{html.escape(QR_STEP_PREFIX.sub("", text))}</figcaption></figure>'
+            for text, link in self.codes
+        )
+        page = QR_PAGE.replace('{{reload}}', str(self.RELOAD_S)).replace('{{logo}}', html.escape(QR_LOGO)).replace('{{cards}}', cards)
+        ensure_private_dir(STATE_DIR)
+        write_private(self.PAGE, page.encode())
+        if len(self.codes) == 1:
+            subprocess.run(['open', self.PAGE], check=False)
+
+    def close(self):
+        """After pairing: its link must not outlive it. (`lemon url` leaves its page: an address is no secret.)"""
+        if os.path.exists(self.PAGE):
+            os.unlink(self.PAGE)
+
+
+# The --window page: Lemon's sky and glass, so the code on the Mac's screen looks like the app
+# the phone is about to open. The logo is read straight from the installed copy
+QR_LOGO = 'file://' + urllib.parse.quote(os.path.join(APP_DIR, 'web', 'icons', 'icon-512.png'))
+# "1. Scan this..." reads as a caption without its list number
+QR_STEP_PREFIX = re.compile(r'^\d+\.\s*')
+QR_PAGE = """<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="{{reload}}">
+<title>Lemon</title>
+<style>
+    * { box-sizing: border-box }
+    body {
+        margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 40px;
+        font: 17px/1.4 -apple-system, 'SF Pro Text', system-ui, sans-serif; color: #0f1e27;
+        background:
+            radial-gradient(40% 46% at 84% 82%, rgba(255, 224, 74, 0.5), transparent 70%),
+            radial-gradient(60% 50% at 12% 78%, rgba(120, 200, 215, 0.75), transparent 70%),
+            linear-gradient(#b9c8e8 0%, #a6c4e4 42%, #8fbfdc 72%, #a9d4e0 100%);
+    }
+    main {
+        display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 40px 48px 36px;
+        border-radius: 36px; background: rgba(255, 255, 255, 0.34);
+        -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6);
+        box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(255, 255, 255, 0.5), 0 30px 80px rgba(10, 40, 60, 0.22);
+    }
+    header { display: flex; align-items: center; gap: 14px }
+    header img { width: 56px; height: 56px; border-radius: 15px; box-shadow: 0 0 34px rgba(255, 224, 74, 0.9) }
+    header b { font-size: 30px; font-weight: 700; letter-spacing: -0.03em }
+    h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; text-align: center }
+    .codes { display: flex; flex-wrap: wrap; justify-content: center; gap: 40px }
+    figure { margin: 0; width: min(46vh, 38vw); text-align: center }
+    .code { padding: 14px; border-radius: 26px; background: #fff; box-shadow: 0 14px 40px rgba(10, 40, 60, 0.16) }
+    .code svg { display: block; width: 100%; height: auto }
+    figcaption { margin-top: 16px; color: #2e4653 }
+    footer { color: #3e5866; font-size: 15px }
+    footer span { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #ffe04a; color: #2a2300; font-weight: 600 }
+</style>
+<main>
+    <header><img src="{{logo}}" alt=""><b>Lemon</b></header>
+    <h1>Point your iPhone&rsquo;s camera here</h1>
+    <div class="codes">{{cards}}</div>
+    <footer><span>Waiting for your phone</span></footer>
+</main>
+"""
+
+# Set by --window on the commands that show codes
+qr_window = None
+WINDOW_HELP = "also show the QR codes as pictures in a browser window on this Mac's screen"
+
+
+def show_qr(label, url):
+    print(f'\n  {label}\n')
+    print(qr.terminal(url))
+    print(f'\n  {url}')
+    if qr_window:
+        qr_window.add(label, url)
+
+
+def pair(args, server, out):
+    # The code must show at once, also when an agent runs this with stdout in a pipe
+    sys.stdout.reconfigure(line_buffering=True)
+    # Killed rather than Ctrl-C'd: still burn the code on the way out (the finally below)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(EXIT_INTERRUPTED))
+    server.call('GET', '/cli/status')
+    listen = network_listen()
+    if listen:
+        host = pairing_host(args.host)
+        app_base = f'https://{host}:{listen[1]}/'
+    elif args.host:
+        raise CliError('--host is for Lemon\'s own HTTPS listener (install.sh --network local)')
+    else:
+        app_base = app_url()
+    code, pairing_id, _ = auth.new_pair_code()
+    code_text = auth.format_code(code)
+    setup = None
+    try:
+        print(f'{BRAND_PREFIX}Pair a phone with Lemon. The code works once, for {auth.PAIR_TTL_S // 60} minutes.')
+        pair_url = f'{app_base}#pair={code_text}'
+        if listen and not args.no_cert:
+            setup = start_setup_server(listen[0], args.setup_port, host, app_base)
+            # One code to scan: the certificate page, carrying the pairing code after the "#"
+            # (never sent over the network), which it hands on to Lemon's page at its last step
+            show_qr('1. Scan this with the phone and follow the page: it trusts this Mac (3 taps in Settings), then opens Lemon.', f'http://{host}:{args.setup_port}/#pair={code_text}')
+            print(f'     (the certificate\'s SHA-256 fingerprint, to compare if you want to be sure: {tls.ca_fingerprint()})')
+            print('\n  2. Add Lemon to the Home Screen as the page shows, and open it from its new icon: it is paired.')
+            print('     (a phone that already trusts this Mac can skip the certificate: lemon pair --no-cert)')
+        else:
+            show_qr('1. Scan this with the phone. The page shows how to add Lemon to the Home Screen.', pair_url)
+            print('\n  2. Open Lemon from its new icon: it is paired.')
+        print(f'\n  If the app asks for a code instead, type:  {code_text}')
+        if listen:
+            print(f'\n  The phone will use {host} ({tls.describe_address(host)}).')
+            others = [name for name in tls.server_names() if name != host]
+            if others:
+                print('  A pairing works for one address only. To use another one instead:')
+                for name in others:
+                    print(f'    lemon pair --host {name:<28} {tls.describe_address(name)}')
+            blocked = doctor.check_firewall()
+            if blocked['ok'] is False:
+                print(f"\n  ! The Mac's firewall will stop this phone: {blocked['detail']}.\n    Fix it first, in another Terminal window:  {doctor.FIX_ALL}", file=sys.stderr)
+        out.progress('\nWaiting for the phone... (Ctrl-C to cancel)')
+        is_installing = False
+        while True:
+            status = auth.pairing_status(pairing_id)
+            if status['status'] == 'paired':
+                print(f"{BRAND_PREFIX}Paired: {status['device']}. See them with `lemon devices`, remove one with `lemon unpair ID`.")
+                return
+            if status['status'] == 'expired':
+                raise CliError('the code expired before a phone used it; run lemon pair again', EXIT_TIMEOUT)
+            if status['status'] == 'installing' and not is_installing:
+                is_installing = True
+                out.progress(f'The phone opened the link. Add Lemon to its Home Screen and open it from the icon ({auth.INSTALL_TTL_S // 60} minutes).')
+            time.sleep(PAIR_POLL_S)
+    finally:
+        # Stopped early: neither the code nor an install ticket may stay usable
+        if auth.pairing_status(pairing_id)['status'] in ('pending', 'installing'):
+            auth.cancel_pairing(pairing_id)
+        if setup:
+            setup.shutdown()
+        if qr_window:
+            qr_window.close()
+
+
+def format_time(epoch):
+    return time.strftime('%Y-%m-%d %H:%M', time.localtime(epoch))
+
+
+def show_devices(args, server, out):
+    if args.action == 'rename':
+        rename_device(args, out)
+        return
+    devices = auth.list_devices()
+    if out.is_json:
+        out.done('', devices=devices)
+        return
+    out.done(f'{len(devices)} paired device(s)' + ('' if devices else '. Add one with `lemon pair`.'))
+    width = max((len(device['name']) for device in devices), default=0)
+    for device in devices:
+        where = f"  on {device['host']}" if device.get('host') else ''
+        print(f"  {device['id']}  {device['name']:<{width}}  paired {format_time(device['created'])}  last seen {format_time(device['lastSeen'])}{where}")
+    if devices:
+        print('  Rename one: lemon devices rename ID NAME    Remove one: lemon unpair ID')
+
+
+def rename_device(args, out):
+    if not args.id or not args.name:
+        raise CliError('usage: lemon devices rename ID NAME   (see the ids with `lemon devices`)')
+    try:
+        name = auth.rename_device(args.id, ' '.join(args.name))
+    except ValueError as err:
+        raise CliError(f'{args.id} is not a device id, or the name is empty (see `lemon devices`)') from err
+    if name is None:
+        raise CliError(f'no paired device {args.id} (see `lemon devices`)')
+    out.done(f'{args.id} is now called {name}', id=args.id, name=name)
+
+
+def unpair(args, server, out):
+    try:
+        is_removed = auth.remove_device(args.id)
+    except ValueError as err:
+        raise CliError(f'{args.id} is not a device id (see `lemon devices`)') from err
+    if not is_removed:
+        raise CliError(f'no paired device {args.id} (see `lemon devices`)')
+    out.done(f'{args.id} is unpaired; anything it has open closes within seconds', id=args.id, removed=True)
+
+
+def trust_network(args, server, out):
+    if args.state:
+        auth.set_network_trusted(args.state == 'on')
+    is_on = auth.is_network_trusted()
+    if is_on and not out.is_json:
+        print(TRUST_WARNING, file=sys.stderr)
+    out.done(f"trust-network is {'ON' if is_on else 'off'}", trustNetwork=is_on)
+
+
+def display_match(args, server, out):
+    """
+    "Match my phone's shape": the same setting as the switch in the app.
+    Switched here, in the file itself; the running server follows it.
+    """
+    if args.state in ('on', 'off'):
+        try:
+            display.set_match(args.state == 'on')
+        except display.DisplayError as err:
+            raise CliError(str(err)) from None
+    found = display.status()
+    is_built = display.is_helper_built()
+    size = found['size']
+    shown = f"the Mac's screen is {size[0]}x{size[1]} for the phone right now" if size else 'the Mac is on its own screen'
+    out.done(
+        f"match my phone's shape is {'ON' if found['match'] else 'off'}; {shown}",
+        match=found['match'], note=found['note'], size=size, viewers=found['viewers'], helperBuilt=is_built,
+    )
+    if not out.is_json:
+        if found['match']:
+            print(f"  helper   {'built' if is_built else 'built when a phone next connects'}")
+        elif found['note']:
+            print('  it switched itself off: the display could not be made')
+
+
+def cert(args, server, out):
+    if not network_listen():
+        raise CliError("Lemon is on Tailscale only, which brings its own certificate (install.sh --network local adds Lemon's)")
+    if args.action == 'renew':
+        if args.new_ca:
+            tls.make_ca()
+            print('A new CA: every phone has to install and trust it again (lemon pair).', file=sys.stderr)
+        tls.ensure_certs(should_force=True)
+    elif args.new_ca:
+        raise CliError('--new-ca goes with renew: lemon cert renew --new-ca')
+    else:
+        tls.ensure_certs()
+    info = tls.server_info()
+    names = tls.server_names()
+    if out.is_json:
+        out.done('', names=names, notAfter=info.get('notAfter'), caFingerprint=tls.ca_fingerprint())
+        return
+    out.done(f"certificate for {', '.join(names)}, valid until {format_time(info['notAfter'])}")
+    print(f'  CA fingerprint (SHA-256)  {tls.ca_fingerprint()}')
+    print('  It is remade on its own when an address changes or it nears expiry.')
+
+
+def format_duration(seconds):
+    for size, unit in ((86400, 'd'), (3600, 'h'), (60, 'm')):
+        if seconds >= size:
+            return f'{seconds // size} {unit}'
+    return f'{seconds} s'
+
+
+def describe_session(view):
+    if view['state'] == sessions.STATE_RUNNING:
+        state = f"running {format_duration(int(time.time()) - view['started'])}"
+    elif view['reason'] == sessions.REASON_EXITED:
+        state = 'exited' + (f" (status {view['exitStatus']})" if view['exitStatus'] is not None else '')
+    elif view['reason'] == sessions.REASON_RESTART:
+        state = 'stopped by a restart'
+    else:
+        state = 'stopped'
+    adopted = ', adopted' if view['isAdopted'] else ''
+    return f"  {view['name']:<20} {view['agent']:<8} {state:<22} {view['folder']}{adopted}"
+
+
+def session_command(args, server, out):
+    """lemon session ...: works without the server (same files, same tmux); the phone sees it at once."""
+    store.init()
+    action = args.action
+    try:
+        if action == 'new':
+            command = args.cmd
+            kind = sessions.KIND_CLAUDE if args.claude else sessions.KIND_CODEX if args.codex else sessions.KIND_COMMAND
+            if kind != sessions.KIND_COMMAND and command:
+                raise CliError('give either --claude, --codex or -- COMMAND, not both')
+            view = sessions.create(args.name, kind, args.cwd, shlex.join(command) if len(command) > 1 else ''.join(command))
+            out.done(f"started {view['name']} ({view['agent']}). Watch it: tmux -L {sessions.LEMON_SOCKET} attach -t {view['name']}, or Lemon > Home", **view)
+        elif action == 'list':
+            views = sessions.list_sessions()
+            if out.is_json:
+                out.done('', sessions=views)
+                return
+            out.done(f'{len(views)} session(s)' + ('' if views else '. Start one with lemon session new NAME --claude'))
+            for view in views:
+                print(describe_session(view))
+                if view['line']:
+                    print(f"  {'':<20} {view['line']}")
+                if view['link']:
+                    print(f"  {'':<20} {view['link']}")
+        elif action in ('stop', 'reopen'):
+            view = getattr(sessions, action)(args.name)
+            out.done(describe_session(view).strip(), **view)
+        elif action == 'rm':
+            sessions.remove(args.name)
+            out.done(f'forgot {args.name}', name=args.name, removed=True)
+        elif action == 'adopt':
+            view = sessions.adopt(args.tmux, args.name or '', args.kind or '')
+            out.done(f"Lemon now tracks {view['name']} ({view['agent']}); it was left running as it was", **view)
+        elif action == 'restore':
+            names = sessions.restore(should_wait=False)
+            out.done(f"reopened {len(names)} session(s){': ' + ', '.join(names) if names else ''}", reopened=names)
+    except sessions.SessionError as err:
+        raise CliError(str(err)) from None
+
+
+def user_command(args, server, out):
+    """lemon command ...: the Commands sheet's "Your commands". Works without the server (same file)."""
+    try:
+        if args.action == 'add':
+            command = usercommands.add(args.name, ' '.join(args.text), not args.insert)
+            how = 'typed and run' if command['run'] else 'typed, not run'
+            out.done(f"saved {command['name']} ({how}). It is in the app: Terminal > Commands", **command)
+        elif args.action == 'list':
+            commands = usercommands.load()
+            if out.is_json:
+                out.done('', commands=commands)
+                return
+            out.done(f'{len(commands)} command(s)' + ('' if commands else '. Add one: lemon command add NAME "TEXT"'))
+            width = max((len(command['name']) for command in commands), default=0)
+            for command in commands:
+                first_line, _, more = command['text'].partition('\n')
+                print(f"  {command['name']:<{width}}  {first_line}{' …' if more else ''}{'' if command['run'] else '   (typed, not run)'}")
+        elif args.action == 'rm':
+            command = usercommands.remove(args.name)
+            out.done(f"forgot {command['name']}", id=command['id'], name=command['name'], removed=True)
+    except usercommands.CommandError as err:
+        raise CliError(str(err)) from None
+
+
+def gather_checks(server, only=''):
+    """
+    doctor.py's checks: from the running server when there is one (only it
+    can tell about Screen Recording), else made here, from the outside.
+    """
+    try:
+        found = server.call('GET', '/cli/doctor')['checks']
+    except CliError:
+        found = doctor.checks()
+    if not only:
+        return found
+    chosen = [c for c in found if c['id'] == only]
+    if not chosen:
+        raise CliError(f"no check called {only}. They are: {', '.join(c['id'] for c in found)}")
+    return chosen
+
+
+def show_health(args, server, out):
+    report = doctor.health(gather_checks(server))
+    if out.is_json:
+        out.done('', **report)
+        return
+    out.done('Lemon is working' if not report['warnings'] else f"{len(report['warnings'])} warning(s); `lemon doctor` shows the fix for each")
+    for warning in report['warnings']:
+        print(f'  ! {warning}')
+    print(f"  sessions  {report['sessions']['running']} running, {report['sessions']['stopped']} stopped")
+
+
+def print_checks(found):
+    width = max(len(c['title']) for c in found)
+    for c in found:
+        print(f"  {MARKS[c['ok']]} {c['title']:<{width}}  {c['detail']}")
+        if c['fix']:
+            for line in c['fix'].splitlines():
+                print(f"    {'':<{width}}  fix: {line}")
+
+
+def wait_for_server(server):
+    deadline = time.monotonic() + SERVER_RESTART_WAIT_S
+    while time.monotonic() < deadline:
+        try:
+            server.call('GET', '/cli/status')
+            return
+        except CliError:
+            time.sleep(PAIR_POLL_S)
+
+
+def apply_fixes(found, server, out, should_keep_awake):
+    """
+    Everything `lemon doctor --fix` can do itself: the fixes that need nobody,
+    then one sudo for all that need the password, then the System Settings
+    panes for what only a person can switch on. should_keep_awake adds the
+    power settings to that one sudo (only install.sh asks for it). Returns
+    the ids of the checks a person still has to act on.
+    """
+    failing = [c for c in found if c['ok'] is False]
+    for c in failing:
+        if c['auto'] == 'request-screen-recording':
+            # Only the server can ask: macOS grants the permission to the process that asks.
+            # Asking puts its Python on the Screen Recording list, ready to be switched on
+            try:
+                server.call('POST', '/cli/screen-recording')
+            except CliError as err:
+                out.progress(f'  could not ask for Screen Recording: {err}')
+        elif c['auto']:
+            out.progress(f"Fixing: {c['title']}...")
+            try:
+                doctor.AUTO_FIXES[c['auto']]()
+            except (tailnet.TailnetError, tls.TlsError, OSError, RuntimeError) as err:
+                out.progress(f'  could not: {err}')
+            if c['auto'] == 'restart-server':
+                wait_for_server(server)
+    commands = [command for c in failing for command in c['sudo']]
+    reasons = [doctor.SUDO_REASONS.get(c['id'], c['title']) for c in failing if c['sudo']]
+    if should_keep_awake and doctor.pmset_values() != doctor.KEEP_AWAKE:
+        commands.append(doctor.KEEP_AWAKE_COMMAND)
+        reasons.append(doctor.KEEP_AWAKE_REASON)
+    if commands:
+        out.progress('\nYour Mac password is needed once, to:')
+        for reason in reasons:
+            out.progress(f'  - {reason}')
+        if sys.stdin.isatty():
+            try:
+                doctor.run_sudo(commands)
+            except doctor.SudoError as err:
+                out.progress(str(err))
+        else:
+            out.progress(f'Nobody is at this terminal to type it. Run this once in Terminal on the Mac:\n  {doctor.sudo_line(commands)}')
+    waiting = []
+    for c in failing:
+        if not c['pane']:
+            continue
+        waiting.append(c['id'])
+        out.progress(f"\nOnly a person can do this one, on the Mac: {c['title']}\n  {c['fix']}")
+        # Opens System Settings on the right page, for whoever is (or will be) at the Mac
+        run(['/usr/bin/open', c['pane']])
+    return waiting
+
+
+def wait_for_person(waiting, server, out, wait_s):
+    """Poll the checks a person is fixing in System Settings until they pass or the time is up."""
+    out.progress(f"\nWaiting until that is done (Ctrl-C to carry on without it; `{doctor.FIX_ALL}` comes back to it)...")
+    deadline = time.monotonic() + wait_s
+    try:
+        while waiting and time.monotonic() < deadline:
+            time.sleep(DOCTOR_POLL_S)
+            for c in gather_checks(server):
+                if c['id'] in waiting and c['ok'] is not False:
+                    waiting.remove(c['id'])
+                    out.progress(f"  {MARKS[True]} {c['title']}")
+                    if c['id'] == 'screen-recording':
+                        # A fresh server process, so the next capture starts with the permission
+                        doctor.restart_server()
+                        wait_for_server(server)
+    except KeyboardInterrupt:
+        out.progress('  carrying on')
+
+
+def check_pointer(seconds, out):
+    """
+    Put the phone's pointer beside the Mac's real cursor for a while. Someone
+    has to move the pointer on the phone meanwhile: the Screen open, a drag
+    to each corner and the middle, a pause at each.
+    """
+    if not 0 < seconds <= pointercheck.MAX_SECONDS:
+        raise CliError(f'--pointer takes 1 to {pointercheck.MAX_SECONDS} seconds')
+    lines = []
+
+    def say(text):
+        lines.append(text)
+        out.progress(text)
+
+    out.progress(f"For {seconds} seconds: open the Screen in Lemon on your phone and move the pointer to each corner and the middle, resting a moment at each.")
+    try:
+        judged, wrong = pointercheck.watch(seconds, say)
+    except KeyboardInterrupt:
+        raise CliError('stopped', EXIT_ERROR) from None
+    if not judged:
+        headline = 'no pointer was reported: was the Screen open in Lemon on a phone, and the pointer moved?'
+    elif wrong:
+        headline = f"{wrong} of {judged} positions were WRONG: the Mac's cursor is not under the phone's pointer"
+    else:
+        headline = f"all {judged} positions were right: the Mac's cursor is under the phone's pointer (within {pointercheck.TOLERANCE_POINTS} points)"
+    out.done(headline, ok=bool(judged) and not wrong, judged=judged, wrong=wrong, lines=lines)
+    if wrong or not judged:
+        raise CliError('', EXIT_ERROR)
+
+
+def run_doctor(args, server, out):
+    if args.pointer:
+        check_pointer(args.pointer, out)
+        return
+    found = gather_checks(server, args.only)
+    if args.fix:
+        waiting = apply_fixes(found, server, out, args.keep_awake)
+        if waiting and args.wait:
+            wait_for_person(waiting, server, out, args.wait)
+        found = gather_checks(server, args.only)
+    failing = [c for c in found if c['ok'] is False]
+    if out.is_json:
+        out.done('', ok=not failing, checks=found)
+    else:
+        out.done('everything checks out' if not failing else f'{len(failing)} thing(s) to fix' + ('' if args.fix else f' (`{doctor.FIX_ALL}` does what it can for you)'))
+        print_checks(found)
+    if failing:
+        raise CliError('', EXIT_ERROR)
+
+
+def source_folder():
+    """The copy of Lemon this install came from (install.sh notes it)."""
+    folder = read_first_line(SOURCE_FILE)
+    if not folder or not os.path.isfile(os.path.join(folder, INSTALL_SCRIPT)):
+        raise CliError(f"cannot find the copy of Lemon this was installed from ({folder or 'never noted'}). "
+                       'Get it again and run its install.sh: your settings and pairings are kept')
+    return folder
+
+
+def git_commit(folder):
+    code, commit = run(['git', '-C', folder, 'rev-parse', '--short', 'HEAD'])
+    return commit.strip() if code == 0 else ''
+
+
+def show_version(args, server, out):
+    folder = read_first_line(SOURCE_FILE)
+    commit = git_commit(folder) if folder else ''
+    out.done(f"Lemon {version() or 'unknown'}" + (f' ({commit})' if commit else ''), version=version(), commit=commit, source=folder)
+
+
+def update(args, server, out):
+    """git pull in the folder Lemon was installed from, then install.sh, which keeps every choice made before."""
+    folder = source_folder()
+    before = git_commit(folder)
+    if not before:
+        raise CliError(f'{folder} is not a git checkout, so there is nothing to pull. Replace it with a new copy and run its install.sh')
+    out.progress(f'Updating {folder}...')
+    if subprocess.call(['git', '-C', folder, 'pull', '--ff-only']) != 0:
+        raise CliError(f'git pull failed in {folder} (local changes? see above)')
+    out.progress(f"{before} -> {git_commit(folder)}. Installing (your settings, pairings and choices are kept)...")
+    sys.stdout.flush()
+    # install.sh is told nothing: with no options it keeps the network, ports and Python as they are
+    os.execv('/bin/bash', ['/bin/bash', os.path.join(folder, INSTALL_SCRIPT), '--yes', '--no-pair'])
+
+
+def uninstall(args, server, out):
+    if not os.path.isfile(UNINSTALL_SCRIPT):
+        raise CliError('Lemon is not installed (nothing in ' + APP_DIR + ')')
+    os.execv('/bin/bash', ['/bin/bash', UNINSTALL_SCRIPT] + (['--purge'] if args.purge else []))
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog='lemon', description="Your Mac's side of Lemon: check it, pair phones, ask the phone for secrets and files, run sessions.")
+    # On a parent, so --json works after any subcommand
+    shared = argparse.ArgumentParser(add_help=False)
+    shared.add_argument('--json', action='store_true', help='print one JSON object instead of text')
+    commands = parser.add_subparsers(dest='command', required=True)
+
+    secret = commands.add_parser('secret', help='secrets from the phone').add_subparsers(dest='action', required=True)
+    ask = secret.add_parser('ask', parents=[shared], help='ask the phone for a secret; it is written to a file, never printed')
+    ask.add_argument('name', metavar='NAME')
+    ask.add_argument('--into', metavar='FILE', help='where it goes (default ~/.config/lemon/secrets/NAME)')
+    ask.add_argument('--format', choices=[FORMAT_AUTO, FORMAT_ENV, FORMAT_RAW], default=FORMAT_AUTO, help='env: set NAME= in FILE; raw: the value is the whole file; auto: env for .env files')
+    ask.add_argument('--note', help='shown on the phone, e.g. who is asking and why')
+    ask.add_argument('--timeout', type=int, default=DEFAULT_TIMEOUT_S, metavar='SEC')
+    ask.set_defaults(run=secret_ask)
+
+    files = commands.add_parser('file', help='files to and from the phone').add_subparsers(dest='action', required=True)
+    send = files.add_parser('send', parents=[shared], help='make a file available in the app')
+    send.add_argument('path', metavar='PATH')
+    send.add_argument('--note')
+    send.add_argument('--no-wait', action='store_true', help='return at once instead of waiting for the pick-up')
+    send.add_argument('--timeout', type=int, default=DEFAULT_TIMEOUT_S, metavar='SEC')
+    send.set_defaults(run=file_send)
+    file_request = files.add_parser('ask', parents=[shared], help='ask the phone for a file or photo; prints where it was saved')
+    file_request.add_argument('--into', metavar='DIR', help='folder to save into (default ~/Lemon/Inbox)')
+    file_request.add_argument('--note')
+    file_request.add_argument('--timeout', type=int, default=DEFAULT_TIMEOUT_S, metavar='SEC')
+    file_request.set_defaults(run=file_ask)
+
+    pairing = commands.add_parser('pair', help='pair a phone: shows a one-time code and QR code, waits for the phone')
+    pairing.add_argument('--host', help="the name or address the phone will use for this Mac (own HTTPS listener only)")
+    pairing.add_argument('--no-cert', action='store_true', help='skip the certificate step (the phone already trusts this Mac)')
+    pairing.add_argument('--setup-port', type=int, default=DEFAULT_SETUP_PORT, metavar='N', help=f'port for the certificate page (default {DEFAULT_SETUP_PORT})')
+    pairing.add_argument('--window', action='store_true', help=WINDOW_HELP)
+    pairing.set_defaults(run=pair)
+    devices = commands.add_parser('devices', parents=[shared], help='list paired phones, or rename one: lemon devices rename ID NAME')
+    devices.add_argument('action', nargs='?', choices=['list', 'rename'], default='list')
+    devices.add_argument('id', nargs='?', metavar='ID')
+    devices.add_argument('name', nargs='*', metavar='NAME')
+    devices.set_defaults(run=show_devices)
+    unpairing = commands.add_parser('unpair', parents=[shared], help='remove a paired phone; its open connections close')
+    unpairing.add_argument('id', metavar='ID')
+    unpairing.set_defaults(run=unpair)
+    config = commands.add_parser('config', help='settings only this Mac can change').add_subparsers(dest='setting', required=True)
+    trust = config.add_parser('trust-network', parents=[shared], help='let every device on the network in without pairing (off by default; dangerous)')
+    trust.add_argument('state', nargs='?', choices=['on', 'off'])
+    trust.set_defaults(run=trust_network)
+    screen = commands.add_parser('display', help="the Mac's screen while a phone is watching").add_subparsers(dest='setting', required=True)
+    match = screen.add_parser('match', parents=[shared], help="take the phone's shape while a phone is watching, and go back when it leaves (off by default)")
+    match.add_argument('state', nargs='?', choices=['on', 'off', 'status'], default='status')
+    match.set_defaults(run=display_match)
+    certificate = commands.add_parser('cert', parents=[shared], help="Lemon's own HTTPS certificate: show, or renew")
+    certificate.add_argument('action', nargs='?', choices=['show', 'renew'], default='show')
+    certificate.add_argument('--new-ca', action='store_true', help='also replace the CA (phones must trust it again)')
+    certificate.set_defaults(run=cert)
+    commands.add_parser('status', parents=[shared], help='is the server up, and what is waiting').set_defaults(run=show_status)
+    url = commands.add_parser('url', parents=[shared], help="print the app's address")
+    url.add_argument('--qr', action='store_true', help='as a QR code for the phone to scan')
+    url.add_argument('--window', action='store_true', help=WINDOW_HELP)
+    url.set_defaults(run=show_url)
+
+    session = commands.add_parser('session', help='long-running agents and commands, kept in tmux and reopened after a restart').add_subparsers(dest='action', required=True)
+    new = session.add_parser('new', parents=[shared], help='start a session: lemon session new NAME --claude | --codex | -- CMD',
+                             usage='lemon session new NAME (--claude | --codex | -- CMD...) [--cwd DIR]')
+    new.add_argument('name', metavar='NAME')
+    kind = new.add_mutually_exclusive_group()
+    kind.add_argument('--claude', action='store_true', help='Claude Code, Remote Control on; a reopen resumes the chat')
+    kind.add_argument('--codex', action='store_true', help='Codex; a reopen resumes the conversation')
+    new.add_argument('--cwd', default='.', metavar='DIR', help='folder to run in (default: this one)')
+    new.set_defaults(run=session_command)
+    session.add_parser('list', parents=[shared], help='every session, with its last line').set_defaults(run=session_command)
+    for action, text in (('stop', 'end a session (it stays listed)'), ('reopen', 'start a stopped session again'), ('rm', 'forget a session (ends it unless adopted)')):
+        sub = session.add_parser(action, parents=[shared], help=text)
+        sub.add_argument('name', metavar='NAME')
+        sub.set_defaults(run=session_command)
+    adopt = session.add_parser('adopt', parents=[shared], help='track a session already running in your own tmux (left as it is)')
+    adopt.add_argument('tmux', metavar='TMUX_SESSION')
+    adopt.add_argument('--name', help='its name in Lemon (default: the tmux name)')
+    adopt.add_argument('--kind', choices=sessions.KINDS, help='default: guessed from its command')
+    adopt.set_defaults(run=session_command)
+    session.add_parser('restore', parents=[shared], help='reopen the sessions a restart stopped (done for you at login)').set_defaults(run=session_command)
+
+    command = commands.add_parser('command', help="your own commands in the app's Terminal (Commands > Your commands)").add_subparsers(dest='action', required=True)
+    adding = command.add_parser('add', parents=[shared], help='save a command: lemon command add NAME "TEXT"')
+    adding.add_argument('name', metavar='NAME')
+    adding.add_argument('text', nargs='+', metavar='TEXT', help='what the app types into the terminal')
+    adding.add_argument('--insert', action='store_true', help='type it without pressing Return, to finish by hand')
+    adding.set_defaults(run=user_command)
+    command.add_parser('list', parents=[shared], help='every saved command').set_defaults(run=user_command)
+    removing = command.add_parser('rm', parents=[shared], help='forget a command, by name or id')
+    removing.add_argument('name', metavar='NAME')
+    removing.set_defaults(run=user_command)
+
+    commands.add_parser('health', parents=[shared], help='is Lemon working? One line, and what needs attention').set_defaults(run=show_health)
+    commands.add_parser('requests', parents=[shared], help='list what is waiting for the phone').set_defaults(run=show_requests)
+
+    checkup = commands.add_parser('doctor', parents=[shared], help='check everything Lemon needs, with the exact fix for anything wrong')
+    checkup.add_argument('--fix', action='store_true', help='fix what can be fixed: one password prompt for everything that needs it, and the right System Settings pane for the rest')
+    checkup.add_argument('--wait', type=int, nargs='?', const=DEFAULT_HUMAN_WAIT_S, default=0, metavar='SEC', help='with --fix: wait until the System Settings steps are done')
+    checkup.add_argument('--keep-awake', action='store_true', help='with --fix: also set this Mac to never sleep and to restart after a power cut (docs/always-on.md)')
+    checkup.add_argument('--pointer', type=int, nargs='?', const=pointercheck.DEFAULT_SECONDS, default=0, metavar='SEC', help="watch for SEC seconds (60) whether the Mac's real cursor is under the pointer the phone draws, while someone moves it on the phone")
+    checkup.add_argument('--only', metavar='ID', help='one check only, e.g. firewall (exit code 0 when it passes)')
+    checkup.set_defaults(run=run_doctor)
+    commands.add_parser('version', parents=[shared], help='the installed version').set_defaults(run=show_version)
+    commands.add_parser('update', help='get the newest Lemon (git pull) and install it; every setting and pairing is kept').set_defaults(run=update)
+    remover = commands.add_parser('uninstall', help='remove Lemon from this Mac')
+    remover.add_argument('--purge', action='store_true', help='also delete settings, pairings, certificates, saved secrets and logs')
+    remover.set_defaults(run=uninstall)
+    return parser
+
+
+def main():
+    argv = sys.argv[1:]
+    # `session new NAME [options] -- CMD...`: everything after -- is the command, untouched by argparse
+    command_tail = []
+    if argv[:2] == ['session', 'new'] and '--' in argv:
+        split = argv.index('--')
+        argv, command_tail = argv[:split], argv[split + 1:]
+    args = build_parser().parse_args(argv)
+    args.cmd = command_tail
+    global qr_window
+    if getattr(args, 'window', False):
+        qr_window = QrWindow()
+    try:
+        # pair has no --json: it draws QR codes for a person
+        args.run(args, Server(), Output(getattr(args, 'json', False)))
+    except CliError as err:
+        if str(err):
+            print(f'lemon: {err}', file=sys.stderr)
+        return err.code
+    except KeyboardInterrupt:
+        print('lemon: cancelled', file=sys.stderr)
+        return EXIT_INTERRUPTED
+    return EXIT_OK
+
+
+if __name__ == '__main__':
+    sys.exit(main())

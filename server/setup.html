@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!-- Served over plain HTTP by `lemon pair`, only while it waits: the one page
+     a phone can open before it trusts Lemon's certificate. No secrets here. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Lemon: trust this Mac</title>
+    <style>
+        /* The same look as the app (web/app/lemon.css): sky, frosted glass, dark ink, lemon only for actions */
+        :root {
+            --sky: radial-gradient(70% 40% at 15% 70%, rgba(120, 200, 215, 0.9), transparent 70%), radial-gradient(45% 30% at 100% 62%, rgba(255, 236, 150, 0.55), transparent 70%), linear-gradient(#b9c8e8 0%, #a6c4e4 40%, #8fbfdc 70%, #a9d4e0 100%);
+            --ink: #0f1e27;
+            --ink-2: #2e4653;
+            --ink-3: #3e5866;
+            --lemon: #ffe04a;
+            --lemon-ink: #2a2300;
+            --edge: inset 0 0.5px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(255, 255, 255, 0.45);
+            --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: max(28px, env(safe-area-inset-top)) 16px 40px;
+            display: flex;
+            justify-content: center;
+            color: var(--ink);
+            font: 16px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            background-color: #a6c4e4;
+            background-image: var(--sky);
+            background-attachment: fixed;
+        }
+        main {
+            width: min(420px, 100%);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .logo {
+            width: 72px;
+            height: 72px;
+            margin-top: 8px;
+            align-self: center;
+            border-radius: 20px;
+            box-shadow: 0 0 40px rgba(255, 224, 74, 0.6), 0 10px 30px rgba(10, 40, 60, 0.2);
+        }
+        h1 {
+            margin: 6px 0 0;
+            text-align: center;
+            font: 700 1.6em/1.15 -apple-system, 'SF Pro Display', system-ui, sans-serif;
+            letter-spacing: -0.03em;
+        }
+        .sub {
+            margin: -4px 0 6px;
+            text-align: center;
+            color: var(--ink-3);
+            font-size: 0.92em;
+        }
+        .step {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            -webkit-backdrop-filter: blur(24px) saturate(1.5);
+            backdrop-filter: blur(24px) saturate(1.5);
+            box-shadow: var(--edge), 0 4px 16px rgba(10, 40, 60, 0.08);
+        }
+        .num {
+            flex: none;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: var(--lemon);
+            color: var(--lemon-ink);
+            font-weight: 700;
+            font-size: 0.85em;
+            box-shadow: 0 2px 8px rgba(230, 190, 0, 0.35);
+        }
+        .step p {
+            margin: 0 0 10px;
+        }
+        .step p:last-child {
+            margin-bottom: 0;
+        }
+        .path {
+            font-weight: 650;
+        }
+        .cta {
+            display: inline-flex;
+            align-items: center;
+            height: 42px;
+            padding: 0 20px;
+            border-radius: 999px;
+            background: var(--lemon);
+            color: var(--lemon-ink);
+            font-weight: 650;
+            text-decoration: none;
+            box-shadow: 0 4px 14px rgba(230, 190, 0, 0.45), inset 0 0.5px 0 rgba(255, 255, 255, 0.8);
+        }
+        .fingerprint {
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.45);
+            font: 0.72em/1.5 var(--mono);
+            word-break: break-all;
+            color: var(--ink-2);
+        }
+        .note {
+            font-size: 0.82em;
+            color: var(--ink-3);
+        }
+        .note a {
+            color: var(--ink);
+            font-weight: 650;
+        }
+        main > .note {
+            margin: 4px 8px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <img class="logo" src="/logo.png" alt="">
+        <h1>Trust {{host}}</h1>
+        <p class="sub">Once per phone, about a minute. Open this page in Safari.<br>Trust this Mac, then add Lemon to your Home Screen.</p>
+
+        <section class="step">
+            <span class="num">1</span>
+            <div>
+                <p>Tap the button, then <b>Allow</b>.</p>
+                <p><a class="cta" href="/lemon.mobileconfig">Get the certificate</a></p>
+            </div>
+        </section>
+        <section class="step">
+            <span class="num">2</span>
+            <div>
+                <p>Open the <b>Settings</b> app. Tap <span class="path">Profile Downloaded</span> at the top, then <b>Install</b> (three times).</p>
+                <p class="note">Not there? <span class="path">General › VPN &amp; Device Management › Lemon on {{host}}</span>.</p>
+            </div>
+        </section>
+        <section class="step">
+            <span class="num">3</span>
+            <div>
+                <p>Still in Settings: <span class="path">General › About › Certificate Trust Settings</span> (at the very bottom). Switch on <b>Lemon CA for {{host}}</b>.</p>
+            </div>
+        </section>
+        <section class="step">
+            <span class="num">4</span>
+            <div>
+                <p>Come back to this page and open Lemon. It shows how to <b>add Lemon to your Home Screen</b>; opened from its new icon, it is paired.</p>
+                <p><a id="open-lemon" class="cta" href="{{app_url}}">Open Lemon</a></p>
+                <p class="note">If the app asks for a code, type the one your Mac shows.</p>
+            </div>
+        </section>
+        <p class="note">To be sure the certificate is your Mac’s: in step 2, More Details shows a SHA-256 fingerprint. It must match the one <code>lemon pair</code> printed:</p>
+        <p class="fingerprint">{{fingerprint}}</p>
+        <p class="note">It can only vouch for .local names and private network addresses, never for public websites. With Tailscale none of this is needed.</p>
+    </main>
+    <script>
+        // The one-time pairing code is in this page's address after the "#": that part never
+        // travels over the network, so this plain page can hand it to Lemon's own HTTPS page
+        if (location.hash.startsWith('#pair=')) {
+            document.getElementById('open-lemon').href += location.hash
+        }
+    </script>
+</body>
+</html>

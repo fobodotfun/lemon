@@ -1,0 +1,15 @@
+# The third-party code Lemon downloads at install, pinned. Sourced by
+# install.sh and tests/run.sh (shell syntax: NAME=value).
+
+# noVNC (the screen's VNC client) and websockify (the server's WebSocket layer): exact commits
+NOVNC_REPO="https://github.com/novnc/noVNC.git"
+NOVNC_COMMIT="e8b5024d4603587b29ffede4fbd28b1fa2939829"
+WEBSOCKIFY_REPO="https://github.com/novnc/websockify.git"
+WEBSOCKIFY_COMMIT="1e284ea2c825377ec09b40164b64f6e0778e31fc"
+
+# xterm.js for the Terminal tab: npm tarballs, checked against these SHA-256 sums
+NPM_REGISTRY="https://registry.npmjs.org"
+XTERM_TARBALL="@xterm/xterm/-/xterm-5.5.0.tgz"
+XTERM_SHA256="bd954fa721872170188cc5d7e83e88db3c83c9a18a4e8d24c2783d26491f59d2"
+XTERM_FIT_TARBALL="@xterm/addon-fit/-/addon-fit-0.10.0.tgz"
+XTERM_FIT_SHA256="917ac44972453d5eed52edc1e50260c76398ce48cf2290c2e60671102bba0b33"
